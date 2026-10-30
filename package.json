@@ -1,0 +1,29 @@
+{
+  "name": "linguella-modular",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev": "pnpm --filter linguella-example-react dev",
+    "build": "pnpm --filter linguella-example-react build",
+    "preview": "pnpm --filter linguella-example-react preview",
+    "check:i18n": "pnpm --filter linguella-example-react check:i18n",
+    "typecheck": "pnpm -r --filter './packages/*' typecheck",
+    "lint": "oxlint --ignore-pattern 'examples/**' --type-aware --report-unused-disable-directives",
+    "format": "oxfmt",
+    "build:packages": "pnpm -r --filter './packages/*' build",
+    "changeset": "changeset",
+    "release": "pnpm build:packages && changeset publish",
+    "publish:staged": "pnpm build:packages && node scripts/publish-staged.mjs"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^1.0.1",
+    "@changesets/cli": "^3.0.3",
+    "oxfmt": "^0.74.0",
+    "oxlint": "^1.89.0",
+    "oxlint-tsgolint": "^7.0.2005",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.1",
+    "typescript": "~6.0.2"
+  }
+}

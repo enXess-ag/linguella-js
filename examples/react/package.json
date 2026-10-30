@@ -1,0 +1,33 @@
+{
+  "name": "linguella-example-react",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "preview": "vite preview",
+    "check:i18n": "inlang check --project ./project.inlang"
+  },
+  "dependencies": {
+    "@formatjs/intl": "^6.1.3",
+    "@linguella/core": "workspace:*",
+    "@linguella/react": "workspace:*",
+    "i18next": "^26.4.3",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-i18next": "^17.0.16"
+  },
+  "devDependencies": {
+    "@inlang/cli": "^3.4.0",
+    "@inlang/paraglide-js": "^2.27.0",
+    "@linguella/vite": "workspace:*",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.0"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "translation_key": "Hello, world!",
+  "translation_key_via_message": "Hello, world from the Message component!",
+  "translation_key_with_parameters": "You are my number {count}!",
+  "translation_key_with_parameters_via_message": "You are my number {count} from the Message component!"
+}

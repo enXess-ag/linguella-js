@@ -1,0 +1,84 @@
+{
+  "name": "@linguella/core",
+  "version": "0.1.0",
+  "description": "Linguella runtime and i18n library adapters (Paraglide, i18next, FormatJS, custom).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enXess-ag/linguella-js.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./adapters/custom": "./src/adapters/custom.ts",
+    "./adapters/paraglide": "./src/adapters/paraglide.ts",
+    "./adapters/i18next": "./src/adapters/i18next.ts",
+    "./adapters/formatjs": "./src/adapters/formatjs.ts",
+    "./internal": "./src/internal.ts"
+  },
+  "imports": {
+    "#runtime": {
+      "linguella-inline": "./src/inline/entry.ts",
+      "default": "./src/runtime-plain.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./adapters/custom": {
+        "types": "./dist/adapters/custom.d.ts",
+        "default": "./dist/adapters/custom.js"
+      },
+      "./adapters/paraglide": {
+        "types": "./dist/adapters/paraglide.d.ts",
+        "default": "./dist/adapters/paraglide.js"
+      },
+      "./adapters/i18next": {
+        "types": "./dist/adapters/i18next.d.ts",
+        "default": "./dist/adapters/i18next.js"
+      },
+      "./adapters/formatjs": {
+        "types": "./dist/adapters/formatjs.d.ts",
+        "default": "./dist/adapters/formatjs.js"
+      },
+      "./internal": {
+        "types": "./dist/internal.d.ts",
+        "default": "./dist/internal.js"
+      }
+    },
+    "imports": {
+      "#runtime": {
+        "linguella-inline": "./dist/inline/entry.js",
+        "default": "./dist/runtime-plain.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc"
+  },
+  "peerDependencies": {
+    "@formatjs/intl": "^6.0.0",
+    "i18next": ">=23"
+  },
+  "peerDependenciesMeta": {
+    "@formatjs/intl": {
+      "optional": true
+    },
+    "i18next": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@formatjs/intl": "^6.1.3",
+    "i18next": "^26.4.4"
+  }
+}

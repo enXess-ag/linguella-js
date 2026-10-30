@@ -1,0 +1,68 @@
+{
+  "name": "@linguella/next14",
+  "version": "0.1.0",
+  "description": "Next 14 (App Router, webpack, React 18) bindings for Linguella.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enXess-ag/linguella-js.git",
+    "directory": "packages/next14"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src/config.cjs",
+    "src/config.d.cts"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": {
+      "types": "./src/config.d.cts",
+      "default": "./src/config.cjs"
+    }
+  },
+  "imports": {
+    "#mode": {
+      "linguella-inline": "./src/inline.tsx",
+      "default": "./src/plain.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./config": {
+        "types": "./src/config.d.cts",
+        "default": "./src/config.cjs"
+      }
+    },
+    "imports": {
+      "#mode": {
+        "linguella-inline": "./dist/inline.js",
+        "default": "./dist/plain.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@linguella/core": "workspace:*",
+    "@linguella/overlay": "workspace:*"
+  },
+  "peerDependencies": {
+    "next": "^14.0.0",
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^18.3.0",
+    "next": "^14.2.35",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

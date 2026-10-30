@@ -1,0 +1,37 @@
+{
+  "name": "@linguella/vite",
+  "version": "0.1.0",
+  "description": "Vite plugin for Linguella that switches inline editing on.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enXess-ag/linguella-js.git",
+    "directory": "packages/vite"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc"
+  },
+  "peerDependencies": {
+    "vite": ">=7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "vite": "^8.3.0"
+  }
+}

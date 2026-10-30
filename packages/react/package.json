@@ -1,0 +1,54 @@
+{
+  "name": "@linguella/react",
+  "version": "0.1.0",
+  "description": "React 19 bindings for Linguella: LinguellaProvider, useI18n and <Message>.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enXess-ag/linguella-js.git",
+    "directory": "packages/react"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#mode": {
+      "linguella-inline": "./src/inline.tsx",
+      "default": "./src/plain.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "imports": {
+      "#mode": {
+        "linguella-inline": "./dist/inline.js",
+        "default": "./dist/plain.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@linguella/core": "workspace:*",
+    "@linguella/overlay": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "react": "^19.2.8"
+  }
+}
