@@ -1,95 +1,371 @@
-# linguella
+# Linguella for JavaScript
 
-pnpm workspace:
+Connects your app's i18n library to Linguella. Your app keeps using Paraglide, i18next or FormatJS as it does today. On top of that, an optional **inline editing** build lets translators see which message each text on the page comes from, edit it in place and submit their changes to your Linguella project.
 
-- `packages/core` (`@linguella/core`): `createLinguella(adapter)`, which returns `{ m, linguella }`: the messages and the runtime (locale and `t`).
-  - `@linguella/core/adapters/*`: one adapter per i18n library: `paraglide`, `i18next`, `formatjs` (react-intl's engine) and `custom` for any string-keyed `t(id, data)`.
-  - `@linguella/core/internal`: what the framework and overlay packages need, including the headless inline editing runtime (session, drafts, submit, the registry of rendered messages). Not a stable API.
-- `packages/overlay` (`@linguella/overlay`): the inline editing UI (panel, hover card, edit card), written once with Preact and rendered into its own shadow root. Loaded lazily by the framework packages.
-- `packages/react` (`@linguella/react`): `LinguellaProvider`, `useI18n` and `<Message>` for React 19.
-- `packages/vite` (`@linguella/vite`): the `linguella({ inline, connection })` plugin that switches inline editing on.
-- `packages/next14` (`@linguella/next14`): legacy support for Next 14 (App Router, webpack, React 18). See [Next 14](#next-14-legacy).
-- `examples/react`: Vite + React demo using Paraglide, i18next and FormatJS.
-- `examples/next14`: Next 14 App Router demo using i18next.
+| Package                                  | What it is                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [`@linguella/core`](packages/core)       | `createLinguella()` and the adapters for Paraglide, i18next, FormatJS and custom libraries. |
+| [`@linguella/react`](packages/react)     | `LinguellaProvider`, `useI18n()` and `<Message>` for React 19.                              |
+| [`@linguella/vite`](packages/vite)       | Vite plugin that switches inline editing on.                                                |
+| [`@linguella/next14`](packages/next14)   | Bindings and config wrapper for Next 14 (App Router, webpack, React 18).                    |
+| [`@linguella/overlay`](packages/overlay) | The inline editing UI. Loaded automatically by the framework packages; don't install it.    |
 
-## Usage
+- [Getting started (React + Vite)](#getting-started-react--vite)
+- [Adapters](#adapters)
+- [Typing your messages](#typing-your-messages)
+- [API](#api)
+- [Inline editing](#inline-editing)
+- [Next 14](#next-14)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
+
+## Getting started (React + Vite)
+
+```sh
+npm install @linguella/core @linguella/react
+npm install -D @linguella/vite
+```
+
+**1. Create the runtime once, at module level**, with the adapter for your i18n library (see [Adapters](#adapters)):
+
+```ts
+// src/i18n.ts
+import { createLinguella } from '@linguella/core';
+import { i18next } from '@linguella/core/adapters/i18next';
+
+import i18n from './i18next-instance'; // your initialized i18next instance
+
+export const { m, linguella } = createLinguella(i18next<AppMessages>(i18n));
+```
+
+`m` holds your messages as functions (`m.cart_items({ count: 2 })`), `linguella` is the runtime you hand to the provider.
+
+**2. Provide it, and render messages:**
+
+```tsx
+// src/App.tsx
+import { LinguellaProvider, Message, useI18n } from '@linguella/react';
+
+import { linguella, m } from './i18n';
+
+export function App() {
+  return (
+    <LinguellaProvider linguella={linguella}>
+      <Cart />
+    </LinguellaProvider>
+  );
+}
+
+function Cart() {
+  const { t, locale, locales, setLocale } = useI18n();
+  return (
+    <>
+      <h1>
+        <Message message={m.cart_items} data={{ count: 2 }} />
+      </h1>
+      <input placeholder={t(m.search)} />
+      <select value={locale} onChange={(e) => void setLocale(e.target.value)}>
+        {locales.map((l) => (
+          <option key={l}>{l}</option>
+        ))}
+      </select>
+    </>
+  );
+}
+```
+
+Use `<Message>` for text on the page, so inline editing can point at exactly that message. Use `t()` for strings outside of markup, like `placeholder`, `title` or `aria-label`.
+
+**3. Add the Vite plugin**, so a build can switch inline editing on (see [Inline editing](#inline-editing)):
 
 ```ts
 // vite.config.ts
 import { linguella } from '@linguella/vite';
+import { defineConfig, loadEnv } from 'vite';
 
-plugins: [
-  linguella({
-    inline: env.LINGUELLA_ENABLE_INLINE_EDITING === '1',
-    connection: { clientId, url }, // optional: enables signing in and editing
-  }),
-];
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [
+      // …your other plugins
+      linguella({
+        inline: env.LINGUELLA_ENABLE_INLINE_EDITING === '1',
+        connection: env.LINGUELLA_CLIENT_ID
+          ? { clientId: env.LINGUELLA_CLIENT_ID, url: env.LINGUELLA_URL }
+          : undefined,
+      }),
+    ],
+  };
+});
 ```
 
-```tsx
-// i18n.ts: once, at module level
+Requires Vite 8. With `inline` off, the build contains none of the inline editing code: messages render as plain `message(data)` calls.
+
+## Adapters
+
+Each adapter is its own entry point, so your bundle only contains the one you use.
+
+### Paraglide
+
+```ts
+import { createLinguella } from '@linguella/core';
+import { paraglide } from '@linguella/core/adapters/paraglide';
+
+import { m as messages } from './paraglide/messages';
+import * as runtime from './paraglide/runtime';
+
+export const { m, linguella } = createLinguella(
+  paraglide({ messages, runtime }),
+);
+```
+
+Messages and their data are typed by Paraglide. Locale switches call Paraglide's `setLocale` with `{ reload: false }`. Paraglide's message ids are read from the compiled functions' names, which is why inline editing builds keep function names (the Vite plugin and `withLinguella` take care of it).
+
+### i18next
+
+```ts
 import { createLinguella } from '@linguella/core';
 import { i18next } from '@linguella/core/adapters/i18next';
 
 export const { m, linguella } = createLinguella(i18next<AppMessages>(i18n));
-
-// App.tsx
-import { LinguellaProvider, Message, useI18n } from '@linguella/react';
-
-<LinguellaProvider linguella={linguella}>…</LinguellaProvider>;
-
-const { t, locale, locales, setLocale } = useI18n();
-<Message message={m.cart_items} data={{ count: 2 }} />;
 ```
 
-Use `<Message>` for text on the page, so the overlay can point at exactly that message. Use `t()` for strings outside of markup, like `placeholder` or `title`.
+Pass an initialized instance. `AppMessages` describes your keys and their data (see [Typing your messages](#typing-your-messages)).
 
-Inline editing is opt-in per build. The packages have a plain and an inline entry, picked by the `linguella-inline` export condition (`#runtime` in core, `#mode` in react). The plugin sets that condition only when `inline` is on, and serves the connection as `virtual:linguella/options`. Without it, none of the inline code ends up in the bundle, and messages render as plain `message(data)` calls. Inline builds keep function names, since the Paraglide adapter reads message ids from them.
+- **Locales** come from `resources`, or from `supportedLngs` when the translations are loaded by a backend. Set one of them, or `locales` is empty.
+- **The current locale** is i18next's `resolvedLanguage`, so `en-US` with `en` translations reports `en`.
+- **Drafts** use your `interpolation.prefix`/`suffix` (`{{name}}` by default).
 
-## Next 14 (legacy)
+### FormatJS (react-intl)
 
-`@linguella/next14` supports an existing Next 14 app with App Router, webpack (not `--turbo`) and React 18. It lives in its own package, so the packages above stay React 19 and Vite only.
+```ts
+import { createLinguella } from '@linguella/core';
+import { formatjs } from '@linguella/core/adapters/formatjs';
+
+import en from './messages/en.json';
+import de from './messages/de.json';
+
+export const { m, linguella } = createLinguella(
+  formatjs<AppMessages>({ messages: { en, de }, locale: 'en' }),
+);
+```
+
+Messages are ICU. The adapter owns the FormatJS `intl` instance per locale. Message data can hold strings, numbers, booleans, `bigint`s, dates, `null` and `undefined`; rich-text functions (`b: (chunks) => <b>{chunks}</b>`) are not supported, since messages return strings.
+
+### Any other library
+
+`custom` connects anything with a string-keyed `t(id, data)`:
+
+```ts
+import { createLinguella } from '@linguella/core';
+import { custom } from '@linguella/core/adapters/custom';
+
+export const { m, linguella } = createLinguella(
+  custom<AppMessages>({
+    translate: (id, data) => myLib.t(id, data),
+    // Optional: lets inline editing show every translation.
+    translateIn: (id, data, locale) => myLib.t(id, data, { locale }),
+    locales: ['en', 'de'],
+    getLocale: () => myLib.locale,
+    setLocale: (locale) => myLib.setLocale(locale), // may return a promise
+    // Optional, for drafts in another syntax than `{name}`:
+    // formatDraft: (template, data, locale) => string,
+    // variablesIn: (template) => Set<string>,
+  }),
+);
+```
+
+## Typing your messages
+
+The i18next, FormatJS and custom adapters take a schema: each key, with the data its message takes.
+
+```ts
+import type { WeakMessageSchema } from '@linguella/core';
+
+type AppMessages = {
+  welcome: undefined; // no data: m.welcome()
+  cart_items: { count: number }; // required: m.cart_items({ count: 2 })
+  sign_off: { name?: string }; // all optional: m.sign_off() works too
+};
+```
+
+Typing every key up front is not required. `WeakMessageSchema` accepts any data for every key, and still checks the keys when you pass them:
+
+```ts
+import en from './messages/en.json';
+
+// Keys checked, data unchecked; tighten messages one by one.
+type AppMessages = WeakMessageSchema<keyof typeof en> & {
+  cart_items: { count: number };
+};
+```
+
+## API
+
+### `createLinguella(adapter)` (`@linguella/core`)
+
+Returns `{ m, linguella }`. Call it once, at module level, not inside a component.
+
+### `<LinguellaProvider linguella={linguella}>`
+
+Provides the runtime to `useI18n()` and `<Message>`, and re-renders them when the locale (or, with inline editing, a draft) changes. With inline editing on, it also loads the overlay.
+
+### `useI18n()`
+
+| Field               | Type                | Description                                                            |
+| ------------------- | ------------------- | ---------------------------------------------------------------------- |
+| `t(message, data)`  | `string`            | The message as a string, for attributes and other non-markup places.   |
+| `locale`            | `string`            | The current locale.                                                    |
+| `locales`           | `readonly string[]` | Every locale the app can switch to.                                    |
+| `setLocale(locale)` | `Promise<void>`     | Switches the i18n library's locale and re-renders once it has settled. |
+
+`t()` and `<Message>` are typed by the message: `data` is required, optional or not allowed, depending on the message.
+
+### `<Message message={m.key} data={…} />`
+
+Renders the message as text. With inline editing, it renders a `<span data-linguella-message>` the overlay can find.
+
+## Inline editing
+
+An inline editing build adds a small **Linguella** button to the page. From it, anyone can:
+
+- **Show keys**: replace every text by its message key.
+- **Show popups**: hover a text to see its key, or with "Show keys" on, all its translations.
+- **Switch the language.**
+
+With a [connection](#connecting-to-your-linguella-project), translators can also sign in and edit:
+
+- Switch **Edit texts** on and click a text, or <kbd>Alt</kbd>/<kbd>⌥</kbd>+click it at any time. An edit card opens with the text in every locale.
+- Edits are drafts. The page previews them in place, underlined, and the button shows how many there are. Drafts are kept in the browser tab (`sessionStorage`), so they survive reloads but not closing the tab.
+- **Submit** sends all drafts to the Linguella project in one change. If someone else submitted in the meantime, their changes are loaded and the drafts are kept, to check and submit again. **Discard** drops all drafts.
+- Once signed in, the page shows the texts as saved on Linguella, which can be newer than the ones the app was built with.
+
+Texts rendered with `t()` into attributes (`placeholder`, `title`, `aria-label`) are found by their text when hovered.
+
+### Switching it on
+
+Inline editing is chosen per build, so production builds for your users never contain it. Set `inline` in the Vite plugin (or in [`withLinguella`](#next-14) for Next 14), typically from an environment variable:
+
+```sh
+LINGUELLA_ENABLE_INLINE_EDITING=1 npm run build
+```
+
+Behind the scenes, the packages ship a plain and an inline entry, picked by the `linguella-inline` export condition, which the plugin only sets when `inline` is on.
+
+### Connecting to your Linguella project
+
+Without a `connection`, inline editing is inspect only: keys, popups and the language switch. To sign in and edit, pass `connection: { clientId, url }`:
+
+- `clientId`: from your project's settings on Linguella.
+- `url`: where your Linguella instance runs.
+
+Sign-in opens a popup (OAuth with PKCE) that returns to **`<your origin>/`**, for example `https://staging.example.com/`. Register that URL as a redirect URI on the project. It must load your app with its query string intact: if your server redirects `/` (for example to `/en`), keep the query string in the redirect, or sign-in can't complete.
+
+### Where to deploy it
+
+Deploy inline editing builds where your translators work, like a staging or preview environment, not to the public production site:
+
+- Signed-in sessions, including the refresh token, are kept in the tab's `sessionStorage`. Any script running on the page could read them.
+- Builds keep function names, and Next 14 builds aren't minified at all, so they are larger.
+
+## Next 14
+
+`@linguella/next14` supports Next 14 with the App Router, webpack (not `--turbo`) and React 18.
+
+```sh
+npm install @linguella/core @linguella/next14
+```
+
+Wrap your config:
 
 ```js
-// next.config.mjs (or next.config.js)
+// next.config.mjs
 import { withLinguella } from '@linguella/next14/config';
 
 export default withLinguella(nextConfig, {
   inline: process.env.LINGUELLA_ENABLE_INLINE_EDITING === '1',
-  connection: { clientId, url }, // optional
+  connection: process.env.LINGUELLA_CLIENT_ID
+    ? {
+        clientId: process.env.LINGUELLA_CLIENT_ID,
+        url: process.env.LINGUELLA_URL,
+      }
+    : undefined,
 });
 ```
 
-```tsx
-// app/i18n.ts: import only from client components
-export const { m, linguella } = createLinguella(i18next<AppMessages>(i18n));
+Create the runtime in a module that only client components import:
 
+```ts
+// app/i18n.ts
+export const { m, linguella } = createLinguella(i18next<AppMessages>(i18n));
+```
+
+Provide it from a client component, and use that in your root layout (a Server Component):
+
+```tsx
 // app/providers.tsx
-('use client');
+'use client';
+
 import { LinguellaProvider } from '@linguella/next14';
 
-export function Providers({ children }) {
+import { linguella } from './i18n';
+
+export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <LinguellaProvider linguella={linguella}>{children}</LinguellaProvider>
   );
 }
-
-// app/layout.tsx (Server Component)
-<body>
-  <Providers>{children}</Providers>
-</body>;
 ```
 
-`<Message>` and `useI18n()` come from `@linguella/next14`, with the same API as `@linguella/react`.
+```tsx
+// app/layout.tsx
+<body>
+  <Providers>{children}</Providers>
+</body>
+```
+
+`<Message>` and `useI18n()` come from `@linguella/next14`, with the same API as `@linguella/react`, and are used in client components.
 
 What `withLinguella` does:
 
-- Adds `@linguella/core`, `@linguella/overlay` and `@linguella/next14` to `transpilePackages`, since they ship TypeScript source.
-- With `inline`, adds the `linguella-inline` condition **to the browser compilation only**. The server renders with the plain runtime, which doesn't touch `window` or `sessionStorage`. Until hydration has finished, `<Message>` and `t()` render plain text too, so the first browser render matches the server's HTML. After that they switch to the inline ones, with drafts and the overlay.
-- Writes the connection to `node_modules/.cache/linguella/options.mjs` and points `virtual:linguella/options` at it. Webpack has no virtual modules.
-- With `inline`, turns off minification in production builds: Next 14's minifier can't keep function names, and the Paraglide adapter needs them.
+- Adds `@linguella/core`, `@linguella/overlay` and `@linguella/next14` to `transpilePackages`.
+- With `inline`, picks the inline entries **in the browser build only**. The server renders the plain runtime, and until hydration has finished, `<Message>` and `t()` render plain text too, so the first browser render matches the server's HTML.
+- Writes the connection to `node_modules/.cache/linguella/options.mjs`, where the browser build reads it.
+- With `inline`, turns off minification in production builds: Next 14's minifier can't keep only the function names, which the Paraglide adapter needs.
 
-## Writing a framework package
+## Known limitations
+
+- **Change the locale through Linguella.** Use `setLocale` from `useI18n()`. If your app calls `i18n.changeLanguage()` or Paraglide's `setLocale()` directly, the components using Linguella don't re-render.
+- **One runtime per app, created at module level.** On a server, that runtime and its i18n instance are shared by every request, so the server renders the locale the module was initialized with. Per-request locales on the server aren't supported yet.
+- **Vite with server-side rendering** isn't supported yet with inline editing: `@linguella/react` doesn't wait for hydration before switching to the inline rendering, so hydration would mismatch. Next 14 is handled by `@linguella/next14`.
+- **The edit card's variable hints use `{name}` syntax**, also for i18next's `{{name}}` and for ICU plurals, where they can warn about variables that are in fact used.
+- **Only plain-text values can be edited.** Values that are objects in your translation files (nested keys) are shown as "Not plain text".
+
+## Contributing
+
+pnpm workspace with the packages in `packages/` and two demos in `examples/`: a Vite + React app using Paraglide, i18next and FormatJS, and a Next 14 App Router app using i18next.
+
+```sh
+pnpm install
+pnpm dev        # run the React example
+pnpm build      # type-check + build the React example
+pnpm typecheck  # type-check all packages
+pnpm test       # run the unit tests
+pnpm lint
+pnpm format
+```
+
+Set `LINGUELLA_ENABLE_INLINE_EDITING=1` to enable inline editing in the examples. Add `LINGUELLA_CLIENT_ID` (and optionally `LINGUELLA_URL`) to sign in and edit against a Linguella project. Run the Next 14 example with `pnpm --filter linguella-example-next14 dev`.
+
+Inside the workspace, the packages resolve to their TypeScript source. Published packages ship the build in `dist/` (`pnpm build:packages`; `publishConfig` points `exports` and `imports` there).
+
+`@linguella/core/internal` is what the framework and overlay packages share, including the headless inline editing runtime. It is not a stable API.
+
+### Releasing
+
+Run `pnpm changeset` to describe a change. On merge to `main`, the release workflow opens a "Version Packages" pull request; merging that publishes all `@linguella/*` packages to npm, at one shared version.
+
+### Writing a framework package
 
 A framework package only wires the runtime into the framework:
 
@@ -105,18 +381,6 @@ Inline editing goes in a second entry, picked by the `linguella-inline` conditio
    - register the element with `runtime.track(element, { message, data })`; it returns its cleanup
 3. On mount, call `mountOverlay(runtime)` from a dynamic `import('@linguella/overlay')`, and call what it returns on unmount.
 
-## Development
+## License
 
-The packages are consumed as TypeScript source (no build step yet).
-
-```sh
-pnpm install
-pnpm dev        # run the React example
-pnpm build      # type-check + build the React example
-pnpm typecheck  # type-check all packages
-pnpm test       # run the unit tests
-pnpm lint
-pnpm format
-```
-
-Set `LINGUELLA_ENABLE_INLINE_EDITING=1` to enable inline editing in the examples. Add `LINGUELLA_CLIENT_ID` (and optionally `LINGUELLA_URL`) to sign in and edit against a Linguella project. Run the Next 14 example with `pnpm --filter linguella-example-next14 dev`.
+[MIT](LICENSE)

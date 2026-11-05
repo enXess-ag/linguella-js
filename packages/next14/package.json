@@ -2,6 +2,7 @@
   "name": "@linguella/next14",
   "version": "0.1.0",
   "description": "Next 14 (App Router, webpack, React 18) bindings for Linguella.",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/enXess-ag/linguella-js.git",
