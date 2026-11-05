@@ -114,6 +114,7 @@ pnpm install
 pnpm dev        # run the React example
 pnpm build      # type-check + build the React example
 pnpm typecheck  # type-check all packages
+pnpm test       # run the unit tests
 pnpm lint
 pnpm format
 ```

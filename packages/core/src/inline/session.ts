@@ -1,5 +1,6 @@
 import { completeLoginInPopup, login, refreshSession } from './oauth';
 import type { Connection, Session } from './oauth';
+import { RequestError } from './project';
 import { isRecord, toError } from '../guards';
 import { createStore } from '../store';
 import type { Store } from '../store';
@@ -16,7 +17,10 @@ export interface SessionApi {
   store: Store<SessionState>;
   login: () => void;
   logout: () => void;
-  /** Refreshed when needed; null when signed out. */
+  /**
+   * Refreshed when needed; null when signed out. Rejects when a refresh fails
+   * for another reason than a rejected refresh token, keeping the session.
+   */
   getAccessToken: () => Promise<string | null>;
 }
 
@@ -65,7 +69,7 @@ export function createSession(connection: Connection): SessionApi {
     pending: false,
     error: null,
   });
-  let refreshing: Promise<Session | null> | null = null;
+  let refreshing: Promise<Session> | null = null;
 
   const setSession = (session: Session | null) => {
     store.set((current) => ({ ...current, session }));
@@ -92,11 +96,23 @@ export function createSession(connection: Connection): SessionApi {
       if (current.expiresAt - EXPIRY_MARGIN_MS > Date.now()) {
         return current.accessToken;
       }
-      refreshing ??= refreshSession(connection, current).catch(() => null);
-      const next = await refreshing;
-      refreshing = null;
-      setSession(next);
-      return next?.accessToken ?? null;
+      refreshing ??= refreshSession(connection, current).finally(() => {
+        refreshing = null;
+      });
+      try {
+        const next = await refreshing;
+        setSession(next);
+        return next.accessToken;
+      } catch (error) {
+        // Only a rejected refresh token ends the session; network errors and
+        // outages keep it for the next try.
+        const rejected =
+          error instanceof RequestError &&
+          (error.status === 400 || error.status === 401);
+        if (!rejected) throw error;
+        setSession(null);
+        return null;
+      }
     },
   };
 }

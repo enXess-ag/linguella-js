@@ -12,13 +12,28 @@ export type {
   WeakMessageSchema,
 } from './messages';
 
-/** The data's string and number values, the ones ICU placeholders take. */
-function values(data: unknown): Record<string, string | number> {
+/** What ICU placeholders take; intl-messageformat's `PrimitiveType`. */
+type Value = string | number | bigint | boolean | null | undefined | Date;
+const PRIMITIVES = new Set([
+  'string',
+  'number',
+  'bigint',
+  'boolean',
+  'undefined',
+]);
+
+/**
+ * The data's values ICU placeholders take. Rich-text functions are left out,
+ * so `formatMessage` keeps returning a string.
+ */
+function values(data: unknown): Record<string, Value> {
   if (!isRecord(data)) return {};
   return Object.fromEntries(
     Object.entries(data).filter(
-      (entry): entry is [string, string | number] =>
-        typeof entry[1] === 'string' || typeof entry[1] === 'number',
+      (entry): entry is [string, Value] =>
+        entry[1] === null ||
+        entry[1] instanceof Date ||
+        PRIMITIVES.has(typeof entry[1]),
     ),
   );
 }

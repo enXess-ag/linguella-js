@@ -37,7 +37,8 @@ export function i18next<S extends MessageSchema>(
       : supportedLngs === false || supportedLngs === undefined
         ? []
         : supportedLngs.filter((locale) => locale !== 'cimode'),
-    getLocale: () => i18n.language,
+    // `language` can be `en-US` while the resources are `en`.
+    getLocale: () => i18n.resolvedLanguage ?? i18n.language,
     setLocale: async (locale) => {
       await i18n.changeLanguage(locale);
     },

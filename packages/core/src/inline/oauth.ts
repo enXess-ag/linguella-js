@@ -1,4 +1,5 @@
 import { isRecord } from '../guards';
+import { RequestError } from './project';
 
 export interface Connection {
   /** From the project's settings on Linguella. */
@@ -64,7 +65,7 @@ async function requestTokens(
       isRecord(json) && typeof json['error'] === 'string'
         ? json['error']
         : response.status;
-    throw new Error(`Token request failed: ${reason}`);
+    throw new RequestError(response.status, `Token request failed: ${reason}`);
   }
   if (
     !isRecord(json) ||

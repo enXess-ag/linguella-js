@@ -134,7 +134,10 @@ export function createEditor(
 
   const submit = async () => {
     const { files, drafts } = store.get();
-    const token = await session.getAccessToken();
+    const token = await session.getAccessToken().catch((error: unknown) => {
+      update({ submitError: toError(error) });
+      return null;
+    });
     if (files === null || token === null) return;
     update({ submitting: true, submitError: null });
     try {
