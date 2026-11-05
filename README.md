@@ -91,7 +91,10 @@ export default defineConfig(({ mode }) => {
       linguella({
         inline: env.LINGUELLA_ENABLE_INLINE_EDITING === '1',
         connection: env.LINGUELLA_CLIENT_ID
-          ? { clientId: env.LINGUELLA_CLIENT_ID, url: env.LINGUELLA_URL }
+          ? {
+              clientId: env.LINGUELLA_CLIENT_ID,
+              url: 'https://app.linguella.li',
+            }
           : undefined,
       }),
     ],
@@ -257,7 +260,7 @@ Behind the scenes, the packages ship a plain and an inline entry, picked by the 
 Without a `connection`, inline editing is inspect only: keys, popups and the language switch. To sign in and edit, pass `connection: { clientId, url }`:
 
 - `clientId`: from your project's settings on Linguella.
-- `url`: where your Linguella instance runs.
+- `url`: `https://app.linguella.li`.
 
 Sign-in opens a popup (OAuth with PKCE) that returns to **`<your origin>/`**, for example `https://staging.example.com/`. Register that URL as a redirect URI on the project. It must load your app with its query string intact: if your server redirects `/` (for example to `/en`), keep the query string in the redirect, or sign-in can't complete.
 
@@ -287,7 +290,7 @@ export default withLinguella(nextConfig, {
   connection: process.env.LINGUELLA_CLIENT_ID
     ? {
         clientId: process.env.LINGUELLA_CLIENT_ID,
-        url: process.env.LINGUELLA_URL,
+        url: 'https://app.linguella.li',
       }
     : undefined,
 });

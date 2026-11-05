@@ -4,7 +4,7 @@ import { RequestError } from './project';
 export interface Connection {
   /** From the project's settings on Linguella. */
   clientId: string;
-  /** Where Linguella runs, e.g. `https://app.linguella.com`. */
+  /** Where Linguella runs, e.g. `https://app.linguella.li`. */
   url: string;
 }
 
