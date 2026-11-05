@@ -11,9 +11,7 @@ import { placeholders } from '@linguella/core/internal';
 import type { EditorApi, EditorState } from '@linguella/core/internal';
 import { useOverlay } from './context';
 import { messagesOf } from './dom';
-
-const GAP = 6;
-const MARGIN = 8;
+import { placeNextTo } from './Popup';
 
 export function EditCard(): VNode | null {
   const { runtime, snapshot } = useOverlay();
@@ -34,23 +32,7 @@ export function EditCard(): VNode | null {
   }, [selected]);
 
   useLayoutEffect(() => {
-    if (!card.current || !selected) return;
-    const target = selected.anchor.getBoundingClientRect();
-    const { width, height } = card.current.getBoundingClientRect();
-    const below = target.bottom + GAP;
-    const top =
-      below + height > window.innerHeight - MARGIN
-        ? Math.max(MARGIN, target.top - GAP - height)
-        : below;
-    const left = Math.max(
-      MARGIN,
-      Math.min(target.left, window.innerWidth - MARGIN - width),
-    );
-    Object.assign(card.current.style, {
-      top: `${top}px`,
-      left: `${left}px`,
-      visibility: 'visible',
-    });
+    if (card.current && selected) placeNextTo(card.current, selected.anchor);
   });
 
   useEffect(() => {
@@ -168,6 +150,7 @@ function EditForm({
                     <button
                       type="button"
                       className="link"
+                      disabled={editor.submitting}
                       onClick={() => api.revert(messageKey, locale)}
                     >
                       Undo

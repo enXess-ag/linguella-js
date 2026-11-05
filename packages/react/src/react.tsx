@@ -21,6 +21,7 @@ export function LinguellaProvider({
   const snapshot = useSyncExternalStore(
     linguella.subscribe,
     linguella.getSnapshot,
+    linguella.getSnapshot,
   );
 
   useEffect(() => mode.mount?.(linguella), [linguella]);

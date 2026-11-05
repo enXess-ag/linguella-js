@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "typecheck": "tsc -b",
+    "build": "pnpm paraglide && tsc -b && vite build",
+    "typecheck": "pnpm paraglide && tsc -b",
     "preview": "vite preview",
+    "paraglide": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --emit-ts-declarations --silent",
     "check:i18n": "inlang check --project ./project.inlang"
   },
   "dependencies": {

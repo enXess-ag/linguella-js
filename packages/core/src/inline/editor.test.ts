@@ -25,16 +25,34 @@ const respond = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status });
 
 /** A fake Linguella project API: serves `saved`, records submits. */
-function serve(saved: Keys, { conflict = false } = {}): unknown[] {
+function serve(
+  saved: Keys,
+  {
+    conflict = false,
+    broken = [],
+    reloadFails = false,
+  }: {
+    conflict?: boolean;
+    /** Locales whose file fails to load. */
+    broken?: string[];
+    /** Loading fails after a submit. */
+    reloadFails?: boolean;
+  } = {},
+): unknown[] {
   const submits: unknown[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((_input: URL, init?: RequestInit) => {
       if (init?.method !== 'POST') {
+        if (reloadFails && submits.length > 0) {
+          return Promise.reject(new TypeError('Failed to fetch'));
+        }
         const files = Object.fromEntries(
           Object.entries(saved).map(([locale, keys]) => [
             locale,
-            { kind: 'ok', data: { keys } },
+            broken.includes(locale)
+              ? { kind: 'err', data: 'unreadable' }
+              : { kind: 'ok', data: { keys } },
           ]),
         );
         return Promise.resolve(respond(200, { files }));
@@ -114,6 +132,57 @@ describe('drafts', () => {
 });
 
 describe('submit', () => {
+  it('submits once when clicked twice while the token refreshes', async () => {
+    const submits = serve(SAVED);
+    const editor = await loadedEditor(
+      fakeSession(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(resolve, 20, 'token');
+          }),
+      ),
+    );
+    editor.setDraft('en', 'hi', 'Hey');
+
+    editor.submit();
+    editor.submit();
+    await settled(editor);
+
+    expect(submits).toHaveLength(1);
+  });
+
+  it("keeps drafts for a locale whose file didn't load", async () => {
+    sessionStorage.setItem(
+      `linguella:drafts:${connection.clientId}`,
+      JSON.stringify({ en: { hi: 'Hey' }, de: { hi: 'Servus' } }),
+    );
+    const submits = serve(SAVED, { broken: ['de'] });
+    const editor = await loadedEditor();
+
+    editor.submit();
+    await settled(editor);
+
+    expect(submits).toEqual([{ en: { keys: { hi: 'Hey', bye: 'Bye' } } }]);
+    expect(editor.store.get().drafts).toEqual({ de: { hi: 'Servus' } });
+  });
+
+  it('counts as submitted when only the reload after it fails', async () => {
+    const submits = serve(SAVED, { reloadFails: true });
+    const editor = await loadedEditor();
+    editor.setDraft('en', 'hi', 'Hey');
+
+    editor.submit();
+    await settled(editor);
+
+    expect(submits).toHaveLength(1);
+    expect(editor.store.get()).toMatchObject({
+      submitted: true,
+      submitError: null,
+      drafts: {},
+      files: { en: { hi: 'Hey', bye: 'Bye' }, de: { hi: 'Hallo' } },
+    });
+  });
+
   it('sends every file with the drafts merged in, then clears them', async () => {
     const submits = serve(SAVED);
     const editor = await loadedEditor();
@@ -166,6 +235,20 @@ describe('submit', () => {
 });
 
 describe('inline runtime', () => {
+  it('remembers the latest texts of t() per message, boundedly', () => {
+    const { messages: m, config } = custom<{ count: { n: number } }>({
+      translate: (_id, data) => `n ${data.n}`,
+      locales: ['en'],
+      getLocale: () => 'en',
+      setLocale: () => {},
+    });
+    const runtime = createInlineLinguella(config);
+    for (let n = 0; n < 100; n += 1) runtime.t(m.count, { n });
+
+    expect([...runtime.entriesForText('n 99').keys()]).toEqual(['count']);
+    expect(runtime.entriesForText('n 0').size).toBe(0);
+  });
+
   it('shows the draft, else the saved text, else the built one', async () => {
     serve({ en: { saved: 'Saved', drafted: 'Saved too' } });
     sessionStorage.setItem(
@@ -200,5 +283,14 @@ describe('inline runtime', () => {
     });
     runtime.setShowKeys(true);
     expect(runtime.t(m.saved)).toBe('saved');
+    runtime.setShowKeys(false);
+
+    // Signed out, the app's own texts; the drafts are kept for later.
+    runtime.session?.logout();
+    expect(runtime.t(m.drafted)).toBe('built drafted');
+    expect(runtime.t(m.saved)).toBe('built saved');
+    expect(runtime.editor?.store.get().drafts).toEqual({
+      en: { drafted: 'Draft' },
+    });
   });
 });

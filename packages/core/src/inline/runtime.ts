@@ -63,7 +63,8 @@ export interface InlineRuntime extends Linguella<InlineSnapshot> {
   editor: EditorApi | null;
 }
 
-const NONE: ReadonlyMap<string, MessageEntry> = new Map();
+/** Per message; its data, and so its texts, can vary endlessly. */
+const TEXTS_PER_MESSAGE = 50;
 
 export function createInlineLinguella(
   config: LinguellaConfig,
@@ -73,6 +74,13 @@ export function createInlineLinguella(
   const editor =
     session && connection ? createEditor(connection, session) : null;
   const own = createStore({ locale: config.getLocale(), showKeys: false });
+  const syncLocale = () =>
+    own.set((current) =>
+      current.locale === config.getLocale()
+        ? current
+        : { ...current, locale: config.getLocale() },
+    );
+  config.subscribeLocale?.(syncLocale);
 
   const build = (): InlineSnapshot => {
     const signedIn = Boolean(session?.store.get().session);
@@ -101,8 +109,9 @@ export function createInlineLinguella(
   editor?.store.subscribe(onChange);
 
   const rendered = new Map<Element, MessageEntry>();
-  // What `t()` handed out, by text. Its strings end up in attributes like
-  // `placeholder`, which can't hold a tagged element, so hovers match them here.
+  // What `t()` handed out lately, by message id and text. Its strings end up in
+  // attributes like `placeholder`, which can't hold a tagged element, so hovers
+  // match them here.
   const registry = new Map<string, Map<string, MessageEntry>>();
 
   const textOf = (message: AnyMessage, data: unknown, locale?: string) => {
@@ -111,7 +120,10 @@ export function createInlineLinguella(
     const target = locale ?? current;
     const id = config.resolveId(message);
     const format = config.formatDraft ?? interpolate;
-    const state = editor?.store.get();
+    // Signed out, the app's own texts; the drafts wait for the next sign-in.
+    const state = session?.store.get().session
+      ? editor?.store.get()
+      : undefined;
     const draft = state?.drafts[target]?.[id];
     if (draft !== undefined) {
       return { text: format(draft, data, target), edited: true };
@@ -134,9 +146,16 @@ export function createInlineLinguella(
   ): string;
   function t(message: AnyMessage, data?: unknown): string {
     const { text } = textOf(message, data);
-    const entries = registry.get(text) ?? new Map<string, MessageEntry>();
-    entries.set(config.resolveId(message), { message, data });
-    registry.set(text, entries);
+    const id = config.resolveId(message);
+    const texts = registry.get(id) ?? new Map<string, MessageEntry>();
+    // Re-inserted, so the oldest text comes first.
+    texts.delete(text);
+    texts.set(text, { message, data });
+    if (texts.size > TEXTS_PER_MESSAGE) {
+      const [oldest] = texts.keys();
+      if (oldest !== undefined) texts.delete(oldest);
+    }
+    registry.set(id, texts);
     return text;
   }
 
@@ -153,7 +172,7 @@ export function createInlineLinguella(
     },
     async setLocale(locale) {
       await config.setLocale(locale);
-      own.set((current) => ({ ...current, locale: config.getLocale() }));
+      syncLocale();
     },
     setShowKeys: (showKeys) => own.set((current) => ({ ...current, showKeys })),
     t,
@@ -170,7 +189,14 @@ export function createInlineLinguella(
       };
     },
     rendered,
-    entriesForText: (text) => registry.get(text) ?? NONE,
+    entriesForText(text) {
+      const found = new Map<string, MessageEntry>();
+      for (const [id, texts] of registry) {
+        const entry = texts.get(text);
+        if (entry) found.set(id, entry);
+      }
+      return found;
+    },
     session,
     editor,
   };

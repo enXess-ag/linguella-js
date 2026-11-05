@@ -32,10 +32,18 @@ function translate(message: AnyMessage, ...args: unknown[]): string {
   return message(...args);
 }
 
-const t: TranslateFn = translate;
+/** `t()` without inline editing: the message as the app was built with it. */
+export const plainT: TranslateFn = translate;
 
 export function createPlainRuntime(config: LinguellaConfig): Linguella {
   const store = createStore<Snapshot>({ locale: config.getLocale() });
+  const sync = () =>
+    store.set((current) =>
+      current.locale === config.getLocale()
+        ? current
+        : { locale: config.getLocale() },
+    );
+  config.subscribeLocale?.(sync);
 
   return {
     config,
@@ -43,9 +51,9 @@ export function createPlainRuntime(config: LinguellaConfig): Linguella {
     subscribe: store.subscribe,
     async setLocale(locale) {
       await config.setLocale(locale);
-      store.set({ locale: config.getLocale() });
+      sync();
     },
-    t,
+    t: plainT,
   };
 }
 

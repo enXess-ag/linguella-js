@@ -9,21 +9,10 @@ import {
 } from 'react';
 import { mode } from '#mode';
 import type { AnyMessage, Linguella, TranslateFn } from '@linguella/core';
-import type { MessageArgs, MessageData } from '@linguella/core/internal';
+import { plainT } from '@linguella/core/internal';
 
 import { LinguellaContext, useLinguella } from './context';
 import type { MessageImplProps, MessageProps } from './types';
-
-function translate<F extends AnyMessage>(
-  message: F,
-  ...args: MessageArgs<MessageData<F>>
-): string;
-function translate(message: AnyMessage, ...args: unknown[]): string {
-  return message(...args);
-}
-
-/** The message as the app was built with it, like the server renders it. */
-const plainT: TranslateFn = translate;
 
 const subscribeNever = () => () => {};
 

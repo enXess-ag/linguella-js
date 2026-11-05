@@ -110,7 +110,7 @@ export function createEditor(
     try {
       const token = await session.getAccessToken();
       if (token !== null)
-        update({ files: await fetchFiles(connection, token) });
+        update({ files: await fetchFiles(connection, token), loadError: null });
     } catch (error) {
       update({ loadError: toError(error) });
     }
@@ -133,15 +133,16 @@ export function createEditor(
   };
 
   const submit = async () => {
-    const { files, drafts } = store.get();
-    const token = await session.getAccessToken().catch((error: unknown) => {
-      update({ submitError: toError(error) });
-      return null;
-    });
-    if (files === null || token === null) return;
-    update({ submitting: true, submitError: null });
+    const { files, drafts, submitting } = store.get();
+    if (files === null || submitting) return;
+    // Before any await, so a second click can't submit again.
+    update({ submitting: true, submitError: null, submitted: false });
+    let token: string | null = null;
     try {
-      // Every file in one submit, so each submit is one pull request.
+      token = await session.getAccessToken();
+      if (token === null) return;
+      // Every file in one submit, so each submit is one pull request. Drafts
+      // for a locale whose file didn't load can't be merged, so they stay.
       const merged = Object.fromEntries(
         Object.entries(files).map(([locale, keys]) => [
           locale,
@@ -149,10 +150,23 @@ export function createEditor(
         ]),
       );
       await submitFiles(connection, token, merged);
-      update({ files: await fetchFiles(connection, token), submitted: true });
-      setDrafts(() => NO_DRAFTS);
+      update({ files: merged, submitted: true });
+      setDrafts((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(
+            ([locale]) => !Object.hasOwn(merged, locale),
+          ),
+        ),
+      );
+      // With what others changed. If this fails, `merged` is what was saved.
+      update({ files: await fetchFiles(connection, token) });
     } catch (error) {
-      if (!(error instanceof RequestError && error.status === 409)) {
+      // Submitted; only the reload after it failed.
+      if (store.get().submitted) return;
+      if (
+        token === null ||
+        !(error instanceof RequestError && error.status === 409)
+      ) {
         update({ submitError: toError(error) });
         return;
       }

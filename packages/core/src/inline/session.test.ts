@@ -76,6 +76,17 @@ describe('getAccessToken', () => {
     expect(sessionStorage.getItem(storageKey)).toBeNull();
   });
 
+  it("signs out when a rejection isn't JSON, like a proxy's error page", async () => {
+    stubFetch(() =>
+      Promise.resolve(new Response('<h1>Unauthorized</h1>', { status: 401 })),
+    );
+    storeSession(Date.now() - 1);
+    const session = createSession(connection);
+
+    expect(await session.getAccessToken()).toBeNull();
+    expect(session.store.get().session).toBeNull();
+  });
+
   it.each([
     [
       'the network fails',
@@ -93,5 +104,24 @@ describe('getAccessToken', () => {
     // The next call tries again.
     stubFetch(() => Promise.resolve(respond(200, tokens)));
     expect(await session.getAccessToken()).toBe('new');
+  });
+
+  it('stays signed out when signing out during a refresh', async () => {
+    let finish: ((response: Response) => void) | undefined;
+    stubFetch(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    storeSession(Date.now() - 1);
+    const session = createSession(connection);
+
+    const token = session.getAccessToken();
+    session.logout();
+    finish?.(respond(200, tokens));
+
+    expect(await token).toBeNull();
+    expect(session.store.get().session).toBeNull();
   });
 });

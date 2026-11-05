@@ -1,8 +1,7 @@
 export interface LinguellaOptions {
   /**
    * Builds the browser bundle with the inspector and editor overlay. Off,
-   * none of their code ends up in the bundle. On, production builds are not
-   * minified.
+   * none of their code ends up in the bundle.
    */
   inline?: boolean | undefined;
   /** The Linguella project to sign in to and edit; without it, inspect only. */

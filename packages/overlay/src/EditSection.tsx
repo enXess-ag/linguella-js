@@ -83,6 +83,7 @@ export function EditSection(): VNode | null {
                       <button
                         type="button"
                         className="link"
+                        disabled={editor.submitting}
                         onClick={() => api.revert(key)}
                       >
                         Undo

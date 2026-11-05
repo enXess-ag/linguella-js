@@ -15,9 +15,4 @@ export type {
 export type { SessionApi, SessionState } from './inline/session';
 export type { Connection, Session } from './inline/oauth';
 export type { Files } from './inline/project';
-export {
-  delimited,
-  interpolate,
-  placeholders,
-  variablesIn,
-} from './inline/variables';
+export { placeholders } from './inline/variables';

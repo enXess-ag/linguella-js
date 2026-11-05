@@ -122,7 +122,7 @@ export const { m, linguella } = createLinguella(
 );
 ```
 
-Messages and their data are typed by Paraglide. Locale switches call Paraglide's `setLocale` with `{ reload: false }`. Paraglide's message ids are read from the compiled functions' names, which is why inline editing builds keep function names (the Vite plugin and `withLinguella` take care of it).
+Messages and their data are typed by Paraglide. Locale switches call Paraglide's `setLocale` with `{ reload: false }`.
 
 ### i18next
 
@@ -137,6 +137,7 @@ Pass an initialized instance. `AppMessages` describes your keys and their data (
 
 - **Locales** come from `resources`, or from `supportedLngs` when the translations are loaded by a backend. Set one of them, or `locales` is empty.
 - **The current locale** is i18next's `resolvedLanguage`, so `en-US` with `en` translations reports `en`.
+- **Locale changes** made directly with `i18n.changeLanguage()`, for example by a language detector, are followed too.
 - **Drafts** use your `interpolation.prefix`/`suffix` (`{{name}}` by default).
 
 ### FormatJS (react-intl)
@@ -171,6 +172,8 @@ export const { m, linguella } = createLinguella(
     locales: ['en', 'de'],
     getLocale: () => myLib.locale,
     setLocale: (locale) => myLib.setLocale(locale), // may return a promise
+    // Optional, when the locale can also change without `setLocale`:
+    // subscribeLocale: (listener) => myLib.on('localeChange', listener),
     // Optional, for drafts in another syntax than `{name}`:
     // formatDraft: (template, data, locale) => string,
     // variablesIn: (template) => Set<string>,
@@ -241,7 +244,7 @@ With a [connection](#connecting-to-your-linguella-project), translators can also
 - Switch **Edit texts** on and click a text, or <kbd>Alt</kbd>/<kbd>⌥</kbd>+click it at any time. An edit card opens with the text in every locale.
 - Edits are drafts. The page previews them in place, underlined, and the button shows how many there are. Drafts are kept in the browser tab (`sessionStorage`), so they survive reloads but not closing the tab.
 - **Submit** sends all drafts to the Linguella project in one change. If someone else submitted in the meantime, their changes are loaded and the drafts are kept, to check and submit again. **Discard** drops all drafts.
-- Once signed in, the page shows the texts as saved on Linguella, which can be newer than the ones the app was built with.
+- Once signed in, the page shows the texts as saved on Linguella, which can be newer than the ones the app was built with. Signed out, it shows the app's own texts again, and the drafts wait for the next sign-in.
 
 Texts rendered with `t()` into attributes (`placeholder`, `title`, `aria-label`) are found by their text when hovered.
 
@@ -259,17 +262,16 @@ Behind the scenes, the packages ship a plain and an inline entry, picked by the 
 
 Without a `connection`, inline editing is inspect only: keys, popups and the language switch. To sign in and edit, pass `connection: { clientId, url }`:
 
-- `clientId`: from your project's settings on Linguella.
+- `clientId`: the 64-character client id from your project's settings on Linguella.
 - `url`: `https://app.linguella.li`.
+
+The build fails if either is mistyped.
 
 Sign-in opens a popup (OAuth with PKCE) that returns to **`<your origin>/`**, for example `https://staging.example.com/`. Register that URL as a redirect URI on the project. It must load your app with its query string intact: if your server redirects `/` (for example to `/en`), keep the query string in the redirect, or sign-in can't complete.
 
 ### Where to deploy it
 
-Deploy inline editing builds where your translators work, like a staging or preview environment, not to the public production site:
-
-- Signed-in sessions, including the refresh token, are kept in the tab's `sessionStorage`. Any script running on the page could read them.
-- Builds keep function names, and Next 14 builds aren't minified at all, so they are larger.
+Deploy inline editing builds where your translators work, like a staging or preview environment, not to the public production site. Signed-in sessions, including the refresh token, are kept in the tab's `sessionStorage`, where any script running on the page could read them.
 
 ## Next 14
 
@@ -334,11 +336,10 @@ What `withLinguella` does:
 - Adds `@linguella/core`, `@linguella/overlay` and `@linguella/next14` to `transpilePackages`.
 - With `inline`, picks the inline entries **in the browser build only**. The server renders the plain runtime, and until hydration has finished, `<Message>` and `t()` render plain text too, so the first browser render matches the server's HTML.
 - Writes the connection to `node_modules/.cache/linguella/options.mjs`, where the browser build reads it.
-- With `inline`, turns off minification in production builds: Next 14's minifier can't keep only the function names, which the Paraglide adapter needs.
 
 ## Known limitations
 
-- **Change the locale through Linguella.** Use `setLocale` from `useI18n()`. If your app calls `i18n.changeLanguage()` or Paraglide's `setLocale()` directly, the components using Linguella don't re-render.
+- **With Paraglide, change the locale through Linguella.** Use `setLocale` from `useI18n()`. Paraglide has no way to tell when its `setLocale()` is called directly, so the components using Linguella wouldn't re-render.
 - **One runtime per app, created at module level.** On a server, that runtime and its i18n instance are shared by every request, so the server renders the locale the module was initialized with. Per-request locales on the server aren't supported yet.
 - **Vite with server-side rendering** isn't supported yet with inline editing: `@linguella/react` doesn't wait for hydration before switching to the inline rendering, so hydration would mismatch. Next 14 is handled by `@linguella/next14`.
 - **The edit card's variable hints use `{name}` syntax**, also for i18next's `{{name}}` and for ICU plurals, where they can warn about variables that are in fact used.

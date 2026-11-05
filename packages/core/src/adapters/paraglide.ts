@@ -12,7 +12,7 @@ export interface ParaglideRuntime {
   ): void | Promise<void>;
 }
 
-export function paraglide<M>({
+export function paraglide<M extends object>({
   messages,
   runtime,
 }: {
@@ -20,10 +20,20 @@ export function paraglide<M>({
   messages: M;
   runtime: ParaglideRuntime;
 }): Adapter<M> {
+  // Not the function names: keys like `checkout.title` compile to
+  // `checkout_title`, and minifiers mangle them. Built on first use, since
+  // only inline editing asks.
+  let ids: Map<unknown, string> | undefined;
+
   return {
     messages,
     config: {
-      resolveId: (message: AnyMessage) => message.name,
+      resolveId(message: AnyMessage) {
+        ids ??= new Map(
+          Object.entries(messages).map(([key, value]) => [value, key]),
+        );
+        return ids.get(message) ?? '';
+      },
       locales: runtime.locales,
       getLocale: runtime.getLocale,
       setLocale: (locale) => runtime.setLocale(locale, { reload: false }),

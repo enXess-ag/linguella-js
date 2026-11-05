@@ -42,6 +42,9 @@ export function i18next<S extends MessageSchema>(
     setLocale: async (locale) => {
       await i18n.changeLanguage(locale);
     },
+    subscribeLocale: (listener) => {
+      i18n.on('languageChanged', listener);
+    },
     formatDraft: interpolate,
     variablesIn,
   });

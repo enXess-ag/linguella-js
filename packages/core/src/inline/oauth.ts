@@ -59,7 +59,8 @@ async function requestTokens(
     method: 'POST',
     body: new URLSearchParams(body),
   });
-  const json: unknown = await response.json();
+  // A proxy's error page isn't JSON; the status still counts.
+  const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const reason =
       isRecord(json) && typeof json['error'] === 'string'

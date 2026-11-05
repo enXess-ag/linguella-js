@@ -1,6 +1,7 @@
 import { createInstance } from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createLinguella } from '../create';
 import { custom } from './custom';
 import { formatjs } from './formatjs';
 import { i18next } from './i18next';
@@ -73,7 +74,7 @@ describe('formatjs', () => {
   });
 });
 
-async function makeI18next(lng: string) {
+async function initI18n(lng: string) {
   const i18n = createInstance();
   await i18n.init({
     lng,
@@ -83,10 +84,25 @@ async function makeI18next(lng: string) {
       de: { translation: { hi: 'Hallo {{name}}' } },
     },
   });
-  return i18next<{ hi: { name: string } }>(i18n);
+  return i18n;
 }
 
+const makeI18next = async (lng: string) =>
+  i18next<{ hi: { name: string } }>(await initI18n(lng));
+
 describe('i18next', () => {
+  it('follows locale changes made on i18next directly', async () => {
+    const i18n = await initI18n('en');
+    const { linguella } = createLinguella(i18next(i18n));
+    const listener = vi.fn<() => void>();
+    linguella.subscribe(listener);
+
+    await i18n.changeLanguage('de');
+
+    expect(linguella.getSnapshot().locale).toBe('de');
+    expect(listener).toHaveBeenCalled();
+  });
+
   it('reports the resolved locale for a regional language', async () => {
     const { config } = await makeI18next('en-US');
     expect(config.locales).toEqual(['en', 'de']);
@@ -112,7 +128,8 @@ describe('i18next', () => {
   });
 });
 
-// Shaped like a compiled Paraglide message; its name is its id.
+// Shaped like a compiled Paraglide message. Paraglide compiles the key
+// `cart-items` to a function named `cart_items`.
 function cart_items(
   data: { count: number },
   options?: { locale?: string },
@@ -126,10 +143,13 @@ describe('paraglide', () => {
     getLocale: () => 'en',
     setLocale: vi.fn(),
   };
-  const { config } = paraglide({ messages: { cart_items }, runtime });
+  const { config } = paraglide({
+    messages: { 'cart-items': cart_items },
+    runtime,
+  });
 
-  it('reads ids from function names and renders in any locale', () => {
-    expect(config.resolveId(cart_items)).toBe('cart_items');
+  it('reads ids from the keys of `m`, not function names', () => {
+    expect(config.resolveId(cart_items)).toBe('cart-items');
     expect(config.renderIn?.(cart_items, { count: 2 }, 'de')).toBe('de:2');
   });
 

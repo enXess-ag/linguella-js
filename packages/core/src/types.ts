@@ -47,6 +47,8 @@ export interface LinguellaConfig {
   getLocale: () => string;
   /** Switches the library's locale; adapters re-render once it settles. */
   setLocale: (locale: string) => void | Promise<void>;
+  /** Calls `listener` when the library's locale changes, also by other means than `setLocale`. */
+  subscribeLocale?: ((listener: () => void) => void) | undefined;
   /**
    * Renders a message in any locale, not just the current one. Inline editing
    * uses it to list all translations and to hint at missing ones; without it,

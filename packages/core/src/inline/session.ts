@@ -99,10 +99,12 @@ export function createSession(connection: Connection): SessionApi {
       refreshing ??= refreshSession(connection, current).finally(() => {
         refreshing = null;
       });
+      // Unless signed out or in again in the meantime.
+      const replace = (next: Session | null) => {
+        if (store.get().session === current) setSession(next);
+      };
       try {
-        const next = await refreshing;
-        setSession(next);
-        return next.accessToken;
+        replace(await refreshing);
       } catch (error) {
         // Only a rejected refresh token ends the session; network errors and
         // outages keep it for the next try.
@@ -110,9 +112,9 @@ export function createSession(connection: Connection): SessionApi {
           error instanceof RequestError &&
           (error.status === 400 || error.status === 401);
         if (!rejected) throw error;
-        setSession(null);
-        return null;
+        replace(null);
       }
+      return store.get().session?.accessToken ?? null;
     },
   };
 }
