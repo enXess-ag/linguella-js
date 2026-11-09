@@ -1,6 +1,6 @@
 # @linguella/next14
 
-Linguella for Next 14: App Router, webpack (not `--turbo`), React 18. Same `LinguellaProvider`, `useI18n()` and `<Message>` as [`@linguella/react`](https://www.npmjs.com/package/@linguella/react), plus `withLinguella` for your Next config.
+Linguella for Next 14: App Router, webpack (not `--turbo`), React 18. Same `LinguellaProvider`, `useI18n()` and `<Message>` as [`@linguella/react`](https://www.npmjs.com/package/@linguella/react), plus `withLinguella` for your Next config. For Next 16, use [`@linguella/next`](https://www.npmjs.com/package/@linguella/next).
 
 ```sh
 npm install @linguella/core @linguella/next14
