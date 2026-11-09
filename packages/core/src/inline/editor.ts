@@ -29,6 +29,8 @@ export interface EditorApi {
   store: Store<EditorState>;
   /** Starts loading the files on sign-in. Safe to call more than once. */
   start: () => void;
+  /** Loads the files again, e.g. after an error. */
+  reload: () => void;
   setEditing: (editing: boolean) => void;
   select: (selection: Selection | null) => void;
   setDraft: (locale: string, key: string, value: string) => void;
@@ -168,6 +170,7 @@ export function createEditor(
   return {
     store,
     start,
+    reload: () => void load(),
     setEditing: (editing) => update({ editing }),
     select: (selected) => update({ selected }),
     setDraft(locale, key, value) {

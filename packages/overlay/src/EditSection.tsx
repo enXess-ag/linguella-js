@@ -50,7 +50,10 @@ export function EditSection(): VNode | null {
         </div>
         {editor.loadError ? (
           <div className="error" role="alert">
-            {editor.loadError.message}
+            {editor.loadError.message}{' '}
+            <button type="button" className="link" onClick={api.reload}>
+              Retry
+            </button>
           </div>
         ) : null}
       </div>
