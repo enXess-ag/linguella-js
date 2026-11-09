@@ -8,7 +8,7 @@ import type { SessionApi } from './session';
 /** Locale → key → edited value. */
 export type Drafts = Record<string, Record<string, string>>;
 
-export interface Selection {
+interface Selection {
   key: string;
   /** The text it was opened from; the edit card sits next to it. */
   anchor: Element;

@@ -5,13 +5,6 @@ import type { Adapter } from '../types';
 import { custom } from './custom';
 import type { Messages, MessageSchema } from './messages';
 
-export type {
-  Messages,
-  MessageSchema,
-  WeakMessageData,
-  WeakMessageSchema,
-} from './messages';
-
 /** What ICU placeholders take; intl-messageformat's `PrimitiveType`. */
 type Value = string | number | bigint | boolean | null | undefined | Date;
 const PRIMITIVES = new Set([

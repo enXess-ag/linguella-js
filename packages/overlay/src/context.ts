@@ -2,7 +2,7 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { InlineRuntime, InlineSnapshot } from '@linguella/core/internal';
 
-export interface OverlayContextValue {
+interface OverlayContextValue {
   runtime: InlineRuntime;
   /** Read once at the top and passed down, so the whole overlay renders from one state. */
   snapshot: InlineSnapshot;

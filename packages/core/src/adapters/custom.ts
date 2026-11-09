@@ -8,14 +8,6 @@ import {
   type MessageSchema,
 } from './messages';
 
-export type {
-  MessageId,
-  Messages,
-  MessageSchema,
-  WeakMessageData,
-  WeakMessageSchema,
-} from './messages';
-
 export interface CustomAdapterOptions<S extends MessageSchema> extends Pick<
   LinguellaConfig,
   | 'locales'

@@ -6,13 +6,6 @@ import type { Adapter } from '../types';
 import { custom } from './custom';
 import type { Messages, MessageSchema } from './messages';
 
-export type {
-  Messages,
-  MessageSchema,
-  WeakMessageData,
-  WeakMessageSchema,
-} from './messages';
-
 const options = (data: unknown) => (isRecord(data) ? data : {});
 
 /**

@@ -1,5 +1,5 @@
+import type { Connection } from '../config';
 import { isRecord } from '../guards';
-import type { Connection } from './oauth';
 
 /** Locale → key → saved value. */
 export type Files = Record<string, Record<string, unknown>>;

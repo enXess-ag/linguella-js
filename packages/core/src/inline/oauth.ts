@@ -1,8 +1,6 @@
-import { isRecord } from '../guards';
 import type { Connection } from '../config';
+import { isRecord } from '../guards';
 import { RequestError } from './project';
-
-export type { Connection };
 
 export interface Session {
   accessToken: string;

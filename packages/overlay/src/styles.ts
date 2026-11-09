@@ -161,7 +161,6 @@ button:disabled { cursor: default; opacity: 0.6; }
   font-size: 11px;
   text-align: center;
 }
-.form { margin-top: 10px; }
 .key {
   overflow-wrap: anywhere;
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
