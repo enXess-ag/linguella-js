@@ -8,7 +8,6 @@ import {
 } from 'preact/hooks';
 import type { VNode } from 'preact';
 import { placeholders } from '@linguella/core/internal';
-import type { EditorApi, EditorState } from '@linguella/core/internal';
 import { useOverlay } from './context';
 import { messagesOf } from './dom';
 import { placeNextTo } from './Popup';
@@ -17,6 +16,8 @@ export function EditCard(): VNode | null {
   const { runtime, snapshot } = useOverlay();
   const card = useRef<HTMLElement>(null);
   const [, reposition] = useReducer((count: number) => count + 1, 0);
+  const id = useId();
+  const api = runtime.editor;
   const editor = snapshot.editor;
   const selected = editor?.selected;
 
@@ -41,46 +42,16 @@ export function EditCard(): VNode | null {
       ?.focus();
   }, [selected?.key, editor?.files]);
 
-  if (!runtime.editor || !editor || !selected) return null;
+  if (!api || !editor || !selected) return null;
 
+  const { key, anchor } = selected;
   const current = snapshot.locale;
-  return (
-    <section
-      ref={card}
-      className="editcard"
-      aria-label={`Edit ${selected.key}`}
-    >
-      <EditForm
-        api={runtime.editor}
-        editor={editor}
-        messageKey={selected.key}
-        anchor={selected.anchor}
-        locales={[
-          current,
-          ...runtime.config.locales.filter((locale) => locale !== current),
-        ]}
-      />
-    </section>
-  );
-}
-
-function EditForm({
-  api,
-  editor,
-  messageKey,
-  anchor,
-  locales,
-}: {
-  api: EditorApi;
-  editor: EditorState;
-  messageKey: string;
-  anchor: Element;
-  locales: string[];
-}) {
-  const { runtime } = useOverlay();
-  const id = useId();
+  const locales = [
+    current,
+    ...runtime.config.locales.filter((locale) => locale !== current),
+  ];
   const shown = messagesOf(anchor, runtime).find(
-    ([key]) => key === messageKey,
+    ([messageId]) => messageId === key,
   )?.[1];
   const variables = Object.keys(placeholders(shown?.data));
   // The app's text with its variables left in, as a hint for missing translations.
@@ -88,9 +59,9 @@ function EditForm({
     shown && runtime.renderIn(shown.message, placeholders(shown.data), locale);
 
   return (
-    <>
+    <section ref={card} className="editcard" aria-label={`Edit ${key}`}>
       <div className="row">
-        <code className="key">{messageKey}</code>
+        <code className="key">{key}</code>
         <button
           type="button"
           className="close"
@@ -111,11 +82,11 @@ function EditForm({
 
       {locales.map((locale) => {
         const file = editor.files?.[locale];
-        const saved = file?.[messageKey];
-        const draft = editor.drafts[locale]?.[messageKey];
+        const saved = file?.[key];
+        const draft = editor.drafts[locale]?.[key];
         const fieldId = `${id}-${locale}`;
         const plain = saved === undefined || typeof saved === 'string';
-        const disabled = !editor.files || !file || !plain || editor.submitting;
+        const disabled = !file || !plain || editor.submitting;
         const value = draft ?? (typeof saved === 'string' ? saved : '');
         const used = runtime.variablesIn(value);
         const problems = value
@@ -151,7 +122,7 @@ function EditForm({
                       type="button"
                       className="link"
                       disabled={editor.submitting}
-                      onClick={() => api.revert(messageKey, locale)}
+                      onClick={() => api.revert(key, locale)}
                     >
                       Undo
                     </button>
@@ -166,7 +137,7 @@ function EditForm({
               placeholder={template(locale)}
               value={value}
               onInput={(event) =>
-                api.setDraft(locale, messageKey, event.currentTarget.value)
+                api.setDraft(locale, key, event.currentTarget.value)
               }
             />
             {problems.length > 0 ? (
@@ -175,6 +146,6 @@ function EditForm({
           </div>
         );
       })}
-    </>
+    </section>
   );
 }

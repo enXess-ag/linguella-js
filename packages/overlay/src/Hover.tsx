@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { MessageEntry } from '@linguella/core/internal';
 import { ALT_CLICK, useOverlay } from './context';
 import { elementAt, HOST_ATTRIBUTE, messagesOf } from './dom';
-import { FloatingCard, KeyInfo, TranslationsInfo } from './Popup';
+import { FloatingCard } from './Popup';
 
 // Captured before the app sees it, so picking a link or button doesn't trigger it.
 export function ClickToEdit(): null {
@@ -129,19 +129,35 @@ function MessageInfo({ id, message, data }: MessageEntry & { id: string }) {
   const { runtime, snapshot } = useOverlay();
   if (!snapshot.showKeys) {
     return (
-      <KeyInfo
-        messageKey={id}
-        original={
-          runtime.textOf(message, data).edited ? message(data) : undefined
-        }
-      />
+      <>
+        <div className="heading">Key</div>
+        <div className="key">{id}</div>
+        {runtime.textOf(message, data).edited ? (
+          <>
+            <div className="heading edited">Edited, was</div>
+            <div>{message(data)}</div>
+          </>
+        ) : null}
+      </>
     );
   }
 
-  const translations: Array<[string, string]> = [];
-  for (const locale of runtime.config.locales) {
-    const text = runtime.renderIn(message, data, locale);
-    if (text !== undefined) translations.push([locale, text]);
-  }
-  return <TranslationsInfo translations={translations} />;
+  return (
+    <>
+      <div className="heading">Translations</div>
+      <div className="translations">
+        {runtime.config.locales.map((locale) => {
+          const text = runtime.renderIn(message, data, locale);
+          return text === undefined
+            ? null
+            : [
+                <span key={`${locale}-locale`} className="locale">
+                  {locale}
+                </span>,
+                <span key={`${locale}-value`}>{text}</span>,
+              ];
+        })}
+      </div>
+    </>
+  );
 }

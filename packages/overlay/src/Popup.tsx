@@ -25,7 +25,6 @@ export function placeNextTo(card: HTMLElement, anchor: Element): void {
   });
 }
 
-/** Positioned next to `anchor`. */
 export function FloatingCard({
   anchor,
   children,
@@ -45,47 +44,5 @@ export function FloatingCard({
     <div ref={card} className="popup">
       {children}
     </div>
-  );
-}
-
-export function KeyInfo({
-  messageKey,
-  original,
-}: {
-  messageKey: string;
-  /** Set when the text is edited. */
-  original?: string | undefined;
-}): VNode {
-  return (
-    <>
-      <div className="heading">Key</div>
-      <div className="key">{messageKey}</div>
-      {original === undefined ? null : (
-        <>
-          <div className="heading edited">Edited, was</div>
-          <div>{original}</div>
-        </>
-      )}
-    </>
-  );
-}
-
-export function TranslationsInfo({
-  translations,
-}: {
-  translations: Array<[locale: string, value: string]>;
-}): VNode {
-  return (
-    <>
-      <div className="heading">Translations</div>
-      <div className="translations">
-        {translations.map(([locale, value]) => [
-          <span key={`${locale}-locale`} className="locale">
-            {locale}
-          </span>,
-          <span key={`${locale}-value`}>{value}</span>,
-        ])}
-      </div>
-    </>
   );
 }
