@@ -49,7 +49,7 @@ async function requestTokens(
   url: string,
   body: Record<string, string>,
 ): Promise<Session> {
-  const response = await fetch(new URL('/api/oauth/token', url), {
+  const response = await fetch(new URL('/api/v1/oauth/token', url), {
     method: 'POST',
     body: new URLSearchParams(body),
   });

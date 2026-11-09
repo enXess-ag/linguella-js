@@ -14,10 +14,14 @@ function uuid(hex: string): string {
   ].join('-');
 }
 
+// The client id is the organization's id followed by the project's.
 function projectUrl({ clientId, url }: Connection, path = ''): URL {
-  const team = uuid(clientId.slice(0, 32));
+  const organization = uuid(clientId.slice(0, 32));
   const project = uuid(clientId.slice(32));
-  return new URL(`/api/teams/${team}/projects/${project}${path}`, url);
+  return new URL(
+    `/api/v1/orgs/${organization}/projects/${project}${path}`,
+    url,
+  );
 }
 
 export class RequestError extends Error {
@@ -60,17 +64,15 @@ export async function fetchFiles(
   connection: Connection,
   token: string,
 ): Promise<Files> {
-  const response = await request(
-    projectUrl(connection, '/provider/translation_files'),
-    token,
-  );
-  if (!isRecord(response) || !isRecord(response['files'])) {
-    throw new Error('Unexpected response for translation files');
+  const project = await request(projectUrl(connection), token);
+  const translations = isRecord(project) ? project['translations'] : null;
+  if (!isRecord(translations) || !isRecord(translations['files'])) {
+    throw new Error('Unexpected response for the project');
   }
   const files: Files = {};
   // Each locale is `{ kind: 'ok', data: { keys } }` or `{ kind: 'err', data }`;
   // failed ones are left out.
-  for (const [locale, result] of Object.entries(response['files'])) {
+  for (const [locale, result] of Object.entries(translations['files'])) {
     if (
       isRecord(result) &&
       result['kind'] === 'ok' &&
@@ -91,12 +93,8 @@ export async function submitFiles(
   const body = Object.fromEntries(
     Object.entries(files).map(([locale, keys]) => [locale, { keys }]),
   );
-  await request(
-    projectUrl(connection, '/provider/submit_translations'),
-    token,
-    {
-      method: 'POST',
-      body: JSON.stringify(body),
-    },
-  );
+  await request(projectUrl(connection, '/translations'), token, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
 }

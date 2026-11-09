@@ -29,7 +29,7 @@ const tokens = {
   scope: 'translations:write',
 };
 
-function stubFetch(implementation: () => Promise<Response>) {
+function stubFetch(implementation: (input: URL) => Promise<Response>) {
   const fetch = vi.fn(implementation);
   vi.stubGlobal('fetch', fetch);
   return fetch;
@@ -51,7 +51,13 @@ describe('getAccessToken', () => {
   });
 
   it('refreshes an expired token once for concurrent callers', async () => {
-    const fetch = stubFetch(() => Promise.resolve(respond(200, tokens)));
+    const fetch = stubFetch((input) =>
+      Promise.resolve(
+        input.href === 'https://linguella.test/api/v1/oauth/token'
+          ? respond(200, tokens)
+          : respond(404, {}),
+      ),
+    );
     storeSession(Date.now() - 1);
     const session = createSession(connection);
 

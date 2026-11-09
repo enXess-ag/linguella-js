@@ -24,6 +24,10 @@ const session: Session = {
 const respond = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status });
 
+// The project the client id below stands for, as the Linguella API routes it.
+const PROJECT =
+  '/api/v1/orgs/00000000-0000-0000-0000-000000000000/projects/11111111-1111-1111-1111-111111111111';
+
 /** A fake Linguella project API: serves `saved`, records submits. */
 function serve(
   saved: Keys,
@@ -42,8 +46,12 @@ function serve(
   const submits: unknown[] = [];
   vi.stubGlobal(
     'fetch',
-    vi.fn((_input: URL, init?: RequestInit) => {
-      if (init?.method !== 'POST') {
+    vi.fn((input: URL, init?: RequestInit) => {
+      const post = init?.method === 'POST';
+      if (input.pathname !== (post ? `${PROJECT}/translations` : PROJECT)) {
+        return Promise.resolve(respond(404, {}));
+      }
+      if (!post) {
         if (reloadFails && submits.length > 0) {
           return Promise.reject(new TypeError('Failed to fetch'));
         }
@@ -55,11 +63,11 @@ function serve(
               : { kind: 'ok', data: { keys } },
           ]),
         );
-        return Promise.resolve(respond(200, { files }));
+        return Promise.resolve(respond(200, { translations: { files } }));
       }
       if (conflict) return Promise.resolve(respond(409, {}));
       submits.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));
-      return Promise.resolve(respond(200, {}));
+      return Promise.resolve(respond(201, { reference: null }));
     }),
   );
   return submits;
