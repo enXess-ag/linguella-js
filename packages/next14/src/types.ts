@@ -23,7 +23,7 @@ export type MessageComponent = <F extends AnyMessage>(
 
 export type MessageImplProps = { message: AnyMessage; data?: unknown };
 
-/** What `#mode` provides: the plain build or the inline editing one. */
+/** What `#linguella-mode` provides: the plain build or the inline editing one. */
 export interface Mode {
   Message: MessageComponent;
   /** Mounts the overlay; returns the cleanup. */

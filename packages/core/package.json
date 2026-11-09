@@ -22,7 +22,7 @@
     "./internal": "./src/internal.ts"
   },
   "imports": {
-    "#runtime": {
+    "#linguella-runtime": {
       "linguella-inline": "./src/inline/entry.ts",
       "default": "./src/runtime-plain.ts"
     }
@@ -56,7 +56,7 @@
       }
     },
     "imports": {
-      "#runtime": {
+      "#linguella-runtime": {
         "linguella-inline": "./dist/inline/entry.js",
         "default": "./dist/runtime-plain.js"
       }

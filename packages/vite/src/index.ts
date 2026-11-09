@@ -46,7 +46,7 @@ export function linguella({
         ? {
             resolve: { conditions: [...defaultClientConditions, CONDITION] },
             optimizeDeps: {
-              // The optimizer resolves `#mode`/`#runtime` without our condition and would
+              // The optimizer resolves `#linguella-mode`/`#linguella-runtime` without our condition and would
               // bundle the plain entries; served unbundled, Vite's resolver applies it.
               exclude: [
                 '@linguella/core',

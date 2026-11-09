@@ -7,7 +7,7 @@ import {
   type PropsWithChildren,
   type ReactNode,
 } from 'react';
-import { mode } from '#mode';
+import { mode } from '#linguella-mode';
 import type { AnyMessage, Linguella, TranslateFn } from '@linguella/core';
 import { plainT } from '@linguella/core/internal';
 

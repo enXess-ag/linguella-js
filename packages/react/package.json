@@ -17,7 +17,7 @@
     ".": "./src/index.ts"
   },
   "imports": {
-    "#mode": {
+    "#linguella-mode": {
       "linguella-inline": "./src/inline.tsx",
       "default": "./src/plain.ts"
     }
@@ -31,7 +31,7 @@
       }
     },
     "imports": {
-      "#mode": {
+      "#linguella-mode": {
         "linguella-inline": "./dist/inline.js",
         "default": "./dist/plain.js"
       }

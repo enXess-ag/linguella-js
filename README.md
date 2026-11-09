@@ -377,7 +377,7 @@ A framework package only wires the runtime into the framework:
 2. Re-render on `linguella.subscribe`, reading `linguella.getSnapshot()` (it follows the `useSyncExternalStore` contract).
 3. Expose `t = linguella.t`, and render messages as `message(data)`.
 
-Inline editing goes in a second entry, picked by the `linguella-inline` condition through a subpath import (see `#mode` in `packages/react/package.json`), so builds without it don't ship it:
+Inline editing goes in a second entry, picked by the `linguella-inline` condition through a subpath import (see `#linguella-mode` in `packages/react/package.json`), so builds without it don't ship it:
 
 1. Narrow the runtime with `isInlineRuntime()` from `@linguella/core/internal`.
 2. Render each message as `runtime.textOf(message, data).text`:

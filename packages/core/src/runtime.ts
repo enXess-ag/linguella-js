@@ -57,5 +57,5 @@ export function createPlainRuntime(config: LinguellaConfig): Linguella {
   };
 }
 
-/** Builds the runtime; `#runtime` picks the plain or the inline one. */
+/** Builds the runtime; `#linguella-runtime` picks the plain or the inline one. */
 export type RuntimeFactory = (config: LinguellaConfig) => Linguella;

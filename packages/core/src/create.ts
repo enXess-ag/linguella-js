@@ -1,4 +1,4 @@
-import { createRuntime } from '#runtime';
+import { createRuntime } from '#linguella-runtime';
 
 import type { Linguella } from './runtime';
 import type { Adapter } from './types';
