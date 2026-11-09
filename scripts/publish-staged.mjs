@@ -24,7 +24,7 @@ const { values: args } = parseArgs({
 });
 
 /** In dependency order, so each publish finds its dependencies. */
-const PACKAGES = ['core', 'overlay', 'react', 'next14', 'vite'];
+const PACKAGES = ['core', 'overlay', 'react', 'next', 'next14', 'vite'];
 /** @type {string | undefined} */
 const scope = args.scope;
 /** @type {string} */

@@ -20,7 +20,8 @@
     "./adapters/paraglide": "./src/adapters/paraglide.ts",
     "./adapters/i18next": "./src/adapters/i18next.ts",
     "./adapters/formatjs": "./src/adapters/formatjs.ts",
-    "./internal": "./src/internal.ts"
+    "./internal": "./src/internal.ts",
+    "./package.json": "./package.json"
   },
   "imports": {
     "#linguella-runtime": {
@@ -58,7 +59,8 @@
       "./internal": {
         "types": "./dist/internal.d.ts",
         "default": "./dist/internal.js"
-      }
+      },
+      "./package.json": "./package.json"
     },
     "imports": {
       "#linguella-runtime": {
