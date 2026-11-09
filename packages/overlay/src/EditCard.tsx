@@ -86,7 +86,12 @@ export function EditCard(): VNode | null {
         const draft = editor.drafts[locale]?.[key];
         const fieldId = `${id}-${locale}`;
         const plain = saved === undefined || typeof saved === 'string';
-        const disabled = !file || !plain || editor.submitting;
+        // i18next keeps plurals and contexts as `key_one`, `key_male`, … and
+        // never reads `key` itself, so an edit there would go nowhere.
+        const variants =
+          saved === undefined &&
+          Object.keys(file ?? {}).some((name) => name.startsWith(`${key}_`));
+        const disabled = !file || !plain || variants || editor.submitting;
         const value = draft ?? (typeof saved === 'string' ? saved : '');
         const used = runtime.variablesIn(value);
         const problems = value
@@ -105,6 +110,7 @@ export function EditCard(): VNode | null {
         else if (!editor.files) note = 'Loading…';
         else if (!file) note = 'No file';
         else if (!plain) note = 'Not plain text';
+        else if (variants) note = 'Has variants';
         else if (draft !== undefined) note = 'Edited';
         else if (saved === undefined) note = 'Missing';
 
