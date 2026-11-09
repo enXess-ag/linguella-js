@@ -20,7 +20,7 @@ export const { m, linguella } = createLinguella(i18next<AppMessages>(i18n));
 | `@linguella/core/adapters/formatjs`  | `@formatjs/intl` 6, react-intl's engine (peer dependency) |
 | `@linguella/core/adapters/custom`    | Any library with a string-keyed `t(id, data)`             |
 
-Hand `linguella` to a framework package: [`@linguella/react`](https://www.npmjs.com/package/@linguella/react) or [`@linguella/next14`](https://www.npmjs.com/package/@linguella/next14).
+Hand `linguella` to a framework package: [`@linguella/react`](https://www.npmjs.com/package/@linguella/react), [`@linguella/next`](https://www.npmjs.com/package/@linguella/next) (Next 16) or [`@linguella/next14`](https://www.npmjs.com/package/@linguella/next14).
 
 `@linguella/core/internal` is shared by the Linguella packages and is not a stable API.
 
