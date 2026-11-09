@@ -265,7 +265,7 @@ describe('inline runtime', () => {
       getLocale: () => 'en',
       setLocale: () => {},
     });
-    const runtime = createInlineLinguella(config, { connection });
+    const runtime = createInlineLinguella(config, connection);
     runtime.subscribe(() => {});
     await vi.waitFor(() =>
       expect(runtime.getSnapshot().editor?.files).not.toBeNull(),

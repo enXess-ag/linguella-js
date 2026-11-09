@@ -1,3 +1,4 @@
+import type { Connection } from '../config';
 import type { Linguella, Snapshot } from '../runtime';
 import { createStore } from '../store';
 import type {
@@ -6,22 +7,14 @@ import type {
   MessageArgs,
   MessageData,
 } from '../types';
-import { createEditor } from './editor';
-import type { EditorApi, EditorState } from './editor';
-import type { Connection } from './oauth';
-import { createSession } from './session';
-import type { SessionApi, SessionState } from './session';
+import { createEditor, type EditorApi, type EditorState } from './editor';
+import { createSession, type SessionApi, type SessionState } from './session';
 import { interpolate, variablesIn } from './variables';
 
 /** What a message was rendered with, so the overlay can show and edit it. */
 export interface MessageEntry {
   message: AnyMessage;
   data: unknown;
-}
-
-export interface InlineLinguellaOptions {
-  /** Enables signing in to Linguella and editing. */
-  connection?: Connection | undefined;
 }
 
 export interface InlineSnapshot extends Snapshot {
@@ -31,17 +24,13 @@ export interface InlineSnapshot extends Snapshot {
   editor: EditorState | null;
 }
 
-/**
- * The runtime with everything inline editing needs, without any framework.
- * Its `t()` records the text it returns; the overlay renders its UI from it.
- */
+/** The runtime with everything inline editing needs, without any framework. */
 export interface InlineRuntime extends Linguella<InlineSnapshot> {
   setShowKeys: (showKeys: boolean) => void;
-  /** What a message shows, with the current draft if it has one. */
+  /** What a message shows: its draft, its text saved on Linguella, or its own. */
   textOf: (
     message: AnyMessage,
     data: unknown,
-    locale?: string,
   ) => { text: string; edited: boolean };
   /** The message in `locale`, or undefined when the library can't tell. */
   renderIn: (
@@ -50,12 +39,8 @@ export interface InlineRuntime extends Linguella<InlineSnapshot> {
     locale: string,
   ) => string | undefined;
   variablesIn: (template: string) => Set<string>;
-  /**
-   * Registers the element a message is rendered into. Returns the cleanup, so
-   * it fits a React ref callback, a Svelte action or a Vue directive as is.
-   */
+  /** Registers the element a message is rendered into; returns the cleanup. */
   track: (element: Element, entry: MessageEntry) => () => void;
-  /** Each tracked element on the page, so a hover can find what it shows. */
   rendered: ReadonlyMap<Element, MessageEntry>;
   /** The messages whose `t()` returned this text, by id. */
   entriesForText: (text: string) => ReadonlyMap<string, MessageEntry>;
@@ -68,7 +53,7 @@ const TEXTS_PER_MESSAGE = 50;
 
 export function createInlineLinguella(
   config: LinguellaConfig,
-  { connection }: InlineLinguellaOptions = {},
+  connection: Connection | null = null,
 ): InlineRuntime {
   const session = connection ? createSession(connection) : null;
   const editor =
@@ -114,30 +99,25 @@ export function createInlineLinguella(
   // match them here.
   const registry = new Map<string, Map<string, MessageEntry>>();
 
-  const textOf = (message: AnyMessage, data: unknown, locale?: string) => {
-    const { showKeys, locale: current } = own.get();
-    if (showKeys) return { text: config.resolveId(message), edited: false };
-    const target = locale ?? current;
+  const textOf = (message: AnyMessage, data: unknown) => {
+    const { showKeys, locale } = own.get();
     const id = config.resolveId(message);
+    if (showKeys) return { text: id, edited: false };
     const format = config.formatDraft ?? interpolate;
     // Signed out, the app's own texts; the drafts wait for the next sign-in.
     const state = session?.store.get().session
       ? editor?.store.get()
       : undefined;
-    const draft = state?.drafts[target]?.[id];
+    const draft = state?.drafts[locale]?.[id];
     if (draft !== undefined) {
-      return { text: format(draft, data, target), edited: true };
+      return { text: format(draft, data, locale), edited: true };
     }
     // What's saved at Linguella can be newer than what the app was built with.
-    const saved = state?.files?.[target]?.[id];
+    const saved = state?.files?.[locale]?.[id];
     if (typeof saved === 'string') {
-      return { text: format(saved, data, target), edited: false };
+      return { text: format(saved, data, locale), edited: false };
     }
-    const text =
-      target === current
-        ? message(data)
-        : config.renderIn?.(message, data, target);
-    return { text: text ?? '', edited: false };
+    return { text: message(data), edited: false };
   };
 
   function t<F extends AnyMessage>(
@@ -202,7 +182,6 @@ export function createInlineLinguella(
   };
 }
 
-/** Whether the runtime was built for inline editing. */
 export function isInlineRuntime(runtime: Linguella): runtime is InlineRuntime {
   return 'track' in runtime;
 }

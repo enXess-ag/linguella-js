@@ -13,20 +13,11 @@ import { ClickToEdit, Hover } from './Hover';
 import { Panel } from './Panel';
 import { css, documentCss } from './styles';
 
-export interface OverlayOptions {
-  /** Off to build your own controls on the runtime. */
-  panel?: boolean | undefined;
-}
-
 /**
- * Shows the inspector and editor for a runtime, until the returned function
- * is called. Rendered with Preact into its own shadow root, so it works the
- * same next to any framework, or none.
+ * Shows the inspector and editor until the returned function is called, in its
+ * own shadow root, so it works the same next to any framework.
  */
-export function mountOverlay(
-  runtime: InlineRuntime,
-  { panel = true }: OverlayOptions = {},
-): () => void {
+export function mountOverlay(runtime: InlineRuntime): () => void {
   const host = document.createElement('div');
   host.setAttribute(HOST_ATTRIBUTE, '');
   const root = host.attachShadow({ mode: 'open' });
@@ -35,24 +26,17 @@ export function mountOverlay(
 
   document.head.append(documentStyle);
   document.body.append(host);
-  // It would cover the consent page in the sign-in popup.
-  render(
-    <Overlay runtime={runtime} root={root} panel={panel && !hasOpener()} />,
-    root,
-  );
+  // `window.opener` is typed `any`. In the sign-in popup, the panel would
+  // cover the consent page.
+  const opener: unknown = window.opener;
+  const panel = opener === null || opener === undefined;
+  render(<Overlay runtime={runtime} root={root} panel={panel} />, root);
 
   return () => {
     render(null, root);
     host.remove();
     documentStyle.remove();
   };
-}
-
-/** Whether this window was opened by another, like the sign-in popup. */
-function hasOpener(): boolean {
-  // Typed `any`; `null` when there is no opener.
-  const opener: unknown = window.opener;
-  return opener !== null && opener !== undefined;
 }
 
 const POPUPS_STORAGE_KEY = 'linguella:popups';
@@ -69,7 +53,7 @@ function Overlay({
   const [, update] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
     const unsubscribe = runtime.subscribe(() => update(undefined));
-    // It may have changed between the render and now.
+    // It may have changed between rendering and subscribing.
     update(undefined);
     return unsubscribe;
   }, [runtime]);
