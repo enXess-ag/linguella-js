@@ -3,7 +3,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 import { custom } from './adapters/custom';
 import type { MessageId } from './adapters/messages';
 import { plainT } from './runtime';
-import type { MessageArgs, MessageData } from './types';
+import type { MessageArgs, MessageData, MessageDataProp } from './types';
 
 describe('message types', () => {
   it('reads a message function’s data', () => {
@@ -31,6 +31,20 @@ describe('message types', () => {
     expectTypeOf<MessageArgs<{ n?: number }>>().toEqualTypeOf<
       [data?: { n?: number }]
     >();
+  });
+
+  it('turns the arguments into a component prop', () => {
+    expectTypeOf<MessageDataProp<undefined>>().toEqualTypeOf<{
+      data?: never;
+    }>();
+    expectTypeOf<MessageDataProp<{ n: number }>>().toEqualTypeOf<{
+      data: { n: number };
+    }>();
+    expectTypeOf<MessageDataProp<{ n: number } | undefined>>().toEqualTypeOf<{
+      data?: { n: number };
+    }>();
+    // oxlint-disable-next-line typescript/no-explicit-any -- untyped messages
+    expectTypeOf<MessageDataProp<any>>().toEqualTypeOf<{ data?: unknown }>();
   });
 
   it('checks t() calls against the message', () => {

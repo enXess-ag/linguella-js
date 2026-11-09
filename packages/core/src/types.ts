@@ -18,7 +18,7 @@ type NoData<D, Otherwise> =
   NonNullable<D> extends Record<string, never> ? undefined : Otherwise;
 
 /** True only for `any`, which would otherwise match every branch below. */
-export type IsAny<T> = 0 extends 1 & T ? true : false;
+type IsAny<T> = 0 extends 1 & T ? true : false;
 
 /** The arguments after the message: none, optional or required data. */
 export type MessageArgs<D> =
@@ -31,6 +31,14 @@ export type MessageArgs<D> =
         : {} extends D
           ? [data?: D]
           : [data: D];
+
+/** `MessageArgs` as a component's `data` prop. */
+export type MessageDataProp<D> =
+  MessageArgs<D> extends []
+    ? { data?: never }
+    : MessageArgs<D> extends [unknown]
+      ? { data: MessageArgs<D>[0] }
+      : { data?: Exclude<MessageArgs<D>[0], undefined> };
 
 export type TranslateFn = <F extends AnyMessage>(
   message: F,

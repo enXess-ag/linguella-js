@@ -1,17 +1,10 @@
 import type { ReactNode } from 'react';
 import type { Linguella } from '@linguella/core';
-import type { AnyMessage, IsAny, MessageData } from '@linguella/core/internal';
-
-export type MessageDataProp<D> =
-  IsAny<D> extends true
-    ? { data?: unknown }
-    : [D] extends [undefined]
-      ? { data?: never }
-      : undefined extends D
-        ? { data?: Exclude<D, undefined> }
-        : {} extends D
-          ? { data?: D }
-          : { data: D };
+import type {
+  AnyMessage,
+  MessageData,
+  MessageDataProp,
+} from '@linguella/core/internal';
 
 export type MessageProps<F extends AnyMessage> = {
   message: F;
