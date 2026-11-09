@@ -22,7 +22,7 @@ const field = (value: unknown, key: string): unknown =>
     ? Reflect.get(value, key)
     : undefined;
 
-/** Where a package's subpath import leads with inline editing, read from its own `imports`. */
+/** The inline entry of a package's subpath import, from its own `imports`. */
 function inlineEntry(name: string, specifier: string): string {
   const manifest = require.resolve(`${name}/package.json`);
   const json: unknown = JSON.parse(fs.readFileSync(manifest, 'utf8'));

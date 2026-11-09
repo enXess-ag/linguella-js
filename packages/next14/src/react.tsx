@@ -16,10 +16,7 @@ import type { MessageImplProps, MessageProps } from './types';
 
 const subscribeNever = () => () => {};
 
-/**
- * False on the server and in the hydration render, true afterwards. React
- * uses the server snapshot while hydrating, then re-renders with the client's.
- */
+/** False while server rendering and hydrating, true afterwards. */
 function useHydrated(): boolean {
   return useSyncExternalStore(
     subscribeNever,

@@ -1,9 +1,4 @@
-/**
- * A message is any function that returns its translated string.
- * Paraglide's compiled messages already are one; string-keyed libraries get
- * them from `createMessages()`. Call sites reference them statically
- * (`m.cart_items`), which is what keeps per-message tree-shaking intact.
- */
+/** A message: any function that returns its translated string. */
 // `any[]` is the only parameter list every message is assignable to and that
 // can still be called; `unknown[]` rejects typed messages, `never[]` calls.
 // oxlint-disable-next-line typescript/no-explicit-any -- function top type
@@ -41,38 +36,24 @@ export type TranslateFn = <F extends AnyMessage>(
 
 export interface LinguellaConfig {
   resolveId: (message: AnyMessage) => string;
-  /** Every locale the app can switch to. */
   locales: readonly string[];
-  /** The library's current locale. */
   getLocale: () => string;
-  /** Switches the library's locale; adapters re-render once it settles. */
   setLocale: (locale: string) => void | Promise<void>;
-  /** Calls `listener` when the library's locale changes, also by other means than `setLocale`. */
+  /** Called on every locale change, also those made without `setLocale`. */
   subscribeLocale?: ((listener: () => void) => void) | undefined;
-  /**
-   * Renders a message in any locale, not just the current one. Inline editing
-   * uses it to list all translations and to hint at missing ones; without it,
-   * only the current locale is shown.
-   */
+  /** A message in any locale; inline editing lists every translation with it. */
   renderIn?:
     | ((message: AnyMessage, data: unknown, locale: string) => string)
     | undefined;
-  /**
-   * Fills a draft's variables to preview it in place. Defaults to replacing
-   * `{name}` placeholders; libraries with other syntax (`{{name}}`, ICU) pass
-   * their own.
-   */
+  /** Previews a draft with the message's data. Defaults to `{name}` placeholders. */
   formatDraft?:
     | ((template: string, data: unknown, locale: string) => string)
     | undefined;
-  /** The variable names a draft uses, to warn about missing ones. Defaults to `{name}`. */
+  /** The variables a draft uses. Defaults to `{name}` placeholders. */
   variablesIn?: ((template: string) => Set<string>) | undefined;
 }
 
-/**
- * Connects an i18n library: its messages and how Linguella drives it. Made by
- * the functions in `@linguella/core/adapters/*`.
- */
+/** Connects an i18n library; made by `@linguella/core/adapters/*`. */
 export interface Adapter<M> {
   messages: M;
   config: LinguellaConfig;

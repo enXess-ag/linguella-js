@@ -11,11 +11,7 @@ export interface Snapshot {
   locale: string;
 }
 
-/**
- * What every framework package needs: the config, the current locale and `t`.
- * They provide it through their own DI and re-render on `subscribe`. Inline
- * editing extends it, so builds without it ship only this.
- */
+/** What a framework package provides to its app and re-renders on. */
 export interface Linguella<S extends Snapshot = Snapshot> {
   config: LinguellaConfig;
   getSnapshot: () => S;
