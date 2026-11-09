@@ -1,9 +1,14 @@
-import { completeLoginInPopup, login, refreshSession } from './oauth';
-import type { Connection, Session } from './oauth';
-import { RequestError } from './project';
+import type { Connection } from '../config';
 import { isRecord, toError } from '../guards';
-import { createStore } from '../store';
-import type { Store } from '../store';
+import { readStored, writeStored } from '../storage';
+import { createStore, type Store } from '../store';
+import {
+  completeLoginInPopup,
+  login,
+  refreshSession,
+  type Session,
+} from './oauth';
+import { RequestError } from './project';
 
 const EXPIRY_MARGIN_MS = 30_000;
 
@@ -24,21 +29,6 @@ export interface SessionApi {
   getAccessToken: () => Promise<string | null>;
 }
 
-function storageKey(connection: Connection): string {
-  return `linguella:session:${connection.clientId}`;
-}
-
-function readSession(connection: Connection): Session | null {
-  try {
-    const stored = sessionStorage.getItem(storageKey(connection));
-    if (stored === null) return null;
-    const parsed: unknown = JSON.parse(stored);
-    return isSession(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
 function isSession(value: unknown): value is Session {
   return (
     isRecord(value) &&
@@ -50,22 +40,13 @@ function isSession(value: unknown): value is Session {
   );
 }
 
-function writeSession(connection: Connection, session: Session | null): void {
-  try {
-    if (session) {
-      sessionStorage.setItem(storageKey(connection), JSON.stringify(session));
-    } else {
-      sessionStorage.removeItem(storageKey(connection));
-    }
-  } catch {}
-}
-
 export function createSession(connection: Connection): SessionApi {
   // In the sign-in popup: hand the result to the opener and go away.
   if (completeLoginInPopup()) window.close();
 
+  const storageKey = `linguella:session:${connection.clientId}`;
   const store = createStore<SessionState>({
-    session: readSession(connection),
+    session: readStored('sessionStorage', storageKey, null, isSession),
     pending: false,
     error: null,
   });
@@ -73,7 +54,7 @@ export function createSession(connection: Connection): SessionApi {
 
   const setSession = (session: Session | null) => {
     store.set((current) => ({ ...current, session }));
-    writeSession(connection, session);
+    writeStored('sessionStorage', storageKey, session ?? undefined);
   };
 
   return {

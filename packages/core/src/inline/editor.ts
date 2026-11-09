@@ -1,10 +1,9 @@
-import type { Connection } from './oauth';
-import { fetchFiles, RequestError, submitFiles } from './project';
-import type { Files } from './project';
-import type { SessionApi } from './session';
+import type { Connection } from '../config';
 import { isRecord, toError } from '../guards';
-import { createStore } from '../store';
-import type { Store } from '../store';
+import { readStored, writeStored } from '../storage';
+import { createStore, type Store } from '../store';
+import { fetchFiles, RequestError, submitFiles, type Files } from './project';
+import type { SessionApi } from './session';
 
 /** Locale → key → edited value. */
 export type Drafts = Record<string, Record<string, string>>;
@@ -48,21 +47,6 @@ export function changeCount(drafts: Drafts): number {
   );
 }
 
-function storageKey(connection: Connection): string {
-  return `linguella:drafts:${connection.clientId}`;
-}
-
-function readDrafts(connection: Connection): Drafts {
-  try {
-    const stored = sessionStorage.getItem(storageKey(connection));
-    if (stored === null) return NO_DRAFTS;
-    const parsed: unknown = JSON.parse(stored);
-    return isDrafts(parsed) ? parsed : NO_DRAFTS;
-  } catch {
-    return NO_DRAFTS;
-  }
-}
-
 function isDrafts(value: unknown): value is Drafts {
   return (
     isRecord(value) &&
@@ -74,26 +58,17 @@ function isDrafts(value: unknown): value is Drafts {
   );
 }
 
-function writeDrafts(connection: Connection, drafts: Drafts): void {
-  try {
-    if (Object.keys(drafts).length > 0) {
-      sessionStorage.setItem(storageKey(connection), JSON.stringify(drafts));
-    } else {
-      sessionStorage.removeItem(storageKey(connection));
-    }
-  } catch {}
-}
-
 export function createEditor(
   connection: Connection,
   session: SessionApi,
 ): EditorApi {
+  const storageKey = `linguella:drafts:${connection.clientId}`;
   const store = createStore<EditorState>({
     editing: false,
     files: null,
     loadError: null,
     selected: null,
-    drafts: readDrafts(connection),
+    drafts: readStored('sessionStorage', storageKey, NO_DRAFTS, isDrafts),
     submitting: false,
     submitError: null,
     submitted: false,
@@ -103,7 +78,11 @@ export function createEditor(
   const setDrafts = (change: (drafts: Drafts) => Drafts) => {
     const drafts = change(store.get().drafts);
     update({ drafts });
-    writeDrafts(connection, drafts);
+    writeStored(
+      'sessionStorage',
+      storageKey,
+      Object.keys(drafts).length > 0 ? drafts : undefined,
+    );
   };
 
   const load = async () => {

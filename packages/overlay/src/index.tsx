@@ -1,13 +1,16 @@
 /** @jsxImportSource preact */
 import { render } from 'preact';
 import { useEffect, useMemo, useReducer, useState } from 'preact/hooks';
-import type { InlineRuntime } from '@linguella/core/internal';
+import {
+  readStored,
+  writeStored,
+  type InlineRuntime,
+} from '@linguella/core/internal';
 import { OverlayContext } from './context';
 import { HOST_ATTRIBUTE } from './dom';
 import { EditCard } from './EditCard';
 import { ClickToEdit, Hover } from './Hover';
 import { Panel } from './Panel';
-import { readStored, writeStored } from './storage';
 import { css, documentCss } from './styles';
 
 export interface OverlayOptions {
@@ -72,9 +75,12 @@ function Overlay({
   }, [runtime]);
   const snapshot = runtime.getSnapshot();
   const [popups, setPopups] = useState(() =>
-    readStored(POPUPS_STORAGE_KEY, true),
+    readStored('localStorage', POPUPS_STORAGE_KEY, true),
   );
-  useEffect(() => writeStored(POPUPS_STORAGE_KEY, popups), [popups]);
+  useEffect(
+    () => writeStored('localStorage', POPUPS_STORAGE_KEY, popups),
+    [popups],
+  );
   const value = useMemo(
     () => ({ runtime, snapshot, root, popups, setPopups }),
     [runtime, snapshot, root, popups],

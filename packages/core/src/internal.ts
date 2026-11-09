@@ -16,3 +16,4 @@ export type { SessionApi, SessionState } from './inline/session';
 export type { Connection, Session } from './inline/oauth';
 export type { Files } from './inline/project';
 export { placeholders } from './inline/variables';
+export { readStored, writeStored } from './storage';
