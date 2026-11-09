@@ -353,13 +353,13 @@ importers:
 
   packages/next:
     dependencies:
-      '@linguella/core':
-        specifier: workspace:*
-        version: link:../core
       '@linguella/react':
         specifier: workspace:*
         version: link:../react
     devDependencies:
+      '@linguella/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: ^24.13.3
         version: 24.19.2
@@ -378,13 +378,13 @@ importers:
 
   packages/next14:
     dependencies:
-      '@linguella/core':
-        specifier: workspace:*
-        version: link:../core
       '@linguella/overlay':
         specifier: workspace:*
         version: link:../overlay
     devDependencies:
+      '@linguella/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: ^24.13.3
         version: 24.19.2
@@ -412,13 +412,13 @@ importers:
 
   packages/react:
     dependencies:
-      '@linguella/core':
-        specifier: workspace:*
-        version: link:../core
       '@linguella/overlay':
         specifier: workspace:*
         version: link:../overlay
     devDependencies:
+      '@linguella/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/react':
         specifier: ^19.2.18
         version: 19.3.0
