@@ -55,6 +55,18 @@ function checkConnection({ clientId, url }) {
 }
 
 /**
+ * `next start` loads the config too, where `node_modules` may be read-only;
+ * the build already wrote the file then.
+ * @param {string} file
+ * @param {string} content
+ */
+function writeIfChanged(file, content) {
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+/**
  * @template {NextConfig} C
  * @param {C} nextConfig
  * @param {import('./config.d.cts').LinguellaOptions} [options]
@@ -67,11 +79,12 @@ function withLinguella(nextConfig, { inline = false, connection } = {}) {
     process.cwd(),
     'node_modules/.cache/linguella/options.mjs',
   );
-  fs.mkdirSync(path.dirname(optionsFile), { recursive: true });
-  fs.writeFileSync(
-    optionsFile,
-    `export const connection = ${JSON.stringify(connection ?? null)};\n`,
-  );
+  if (inline) {
+    writeIfChanged(
+      optionsFile,
+      `export const connection = ${JSON.stringify(connection ?? null)};\n`,
+    );
+  }
 
   return {
     ...nextConfig,

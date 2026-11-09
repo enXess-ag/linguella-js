@@ -65,11 +65,16 @@ export function withLinguella(
     process.cwd(),
     'node_modules/.cache/linguella/options.mjs',
   );
-  fs.mkdirSync(path.dirname(optionsFile), { recursive: true });
-  fs.writeFileSync(
-    optionsFile,
-    `export const connection = ${JSON.stringify(connection ?? null)};\n`,
-  );
+  const options = `export const connection = ${JSON.stringify(connection ?? null)};\n`;
+  // `next start` loads the config too, where `node_modules` may be read-only;
+  // the build already wrote the file then.
+  if (
+    !fs.existsSync(optionsFile) ||
+    fs.readFileSync(optionsFile, 'utf8') !== options
+  ) {
+    fs.mkdirSync(path.dirname(optionsFile), { recursive: true });
+    fs.writeFileSync(optionsFile, options);
+  }
 
   return {
     ...nextConfig,
