@@ -31,7 +31,11 @@ export type WeakMessageSchema<K extends string = string> = Record<
   WeakMessageData
 >;
 
-export type MessageId<S extends MessageSchema> = Extract<keyof S, string>;
+/** Keys of `S`, minus those that can't be messages (see the proxy below). */
+export type MessageId<S extends MessageSchema> = Exclude<
+  Extract<keyof S, string>,
+  'then' | keyof typeof Object.prototype
+>;
 
 const MESSAGE_ID: unique symbol = Symbol.for('linguella.message-id');
 

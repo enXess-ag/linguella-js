@@ -8,11 +8,14 @@ export type AnyMessage = (...args: any[]) => string;
 export type MessageData<F extends AnyMessage> =
   Parameters<F> extends []
     ? undefined
-    : Parameters<F> extends [(infer D)?, ...unknown[]]
-      ? NonNullable<D> extends Record<string, never>
-        ? undefined
-        : D
-      : undefined;
+    : Parameters<F> extends [infer D, ...unknown[]]
+      ? NoData<D, D>
+      : Parameters<F> extends [(infer D)?, ...unknown[]]
+        ? NoData<D, D | undefined>
+        : undefined;
+
+type NoData<D, Otherwise> =
+  NonNullable<D> extends Record<string, never> ? undefined : Otherwise;
 
 /** True only for `any`, which would otherwise match every branch below. */
 export type IsAny<T> = 0 extends 1 & T ? true : false;
