@@ -185,6 +185,8 @@ export function completeLoginInPopup(): boolean {
   const error = params?.get('error') ?? null;
   if (
     !isMessageTarget(opener) ||
+    // `redirectUri()`; other popups with `code` and `state` are the app's own.
+    landing?.pathname !== '/' ||
     state === null ||
     (code === null && error === null)
   ) {
