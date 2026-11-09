@@ -1,3 +1,4 @@
+import { checkConnection, type Connection } from '@linguella/core/config';
 import { defaultClientConditions, type Plugin } from 'vite';
 
 export interface LinguellaOptions {
@@ -7,32 +8,13 @@ export interface LinguellaOptions {
    */
   inline?: boolean | undefined;
   /** The Linguella project to sign in to and edit; without it, inspect only. */
-  connection?:
-    | {
-        /** From the project's settings on Linguella. */
-        clientId: string;
-        /** Where Linguella runs, e.g. `https://app.linguella.li`. */
-        url: string;
-      }
-    | undefined;
+  connection?: Connection | undefined;
 }
 
 /** Picks the inline editing build of the `@linguella/*` packages. */
 const CONDITION = 'linguella-inline';
 const OPTIONS = 'virtual:linguella/options';
 const RESOLVED_OPTIONS = `\0${OPTIONS}`;
-
-/** Fails the build on a mistyped connection, instead of a 404 when signing in. */
-function checkConnection({ clientId, url }: { clientId: string; url: string }) {
-  if (!/^[\da-f]{64}$/iu.test(clientId)) {
-    throw new Error(
-      `linguella: connection.clientId must be the 64-character client id from your project's settings on Linguella, got "${clientId}".`,
-    );
-  }
-  if (!URL.canParse(url)) {
-    throw new Error(`linguella: connection.url is not a URL: "${url}".`);
-  }
-}
 
 export function linguella({
   inline = false,

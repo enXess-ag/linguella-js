@@ -374,6 +374,10 @@ importers:
         version: 19.3.0(react@19.3.0)
 
   packages/vite:
+    dependencies:
+      '@linguella/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: ^24.13.3

@@ -15,6 +15,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./config": "./src/config.ts",
     "./adapters/custom": "./src/adapters/custom.ts",
     "./adapters/paraglide": "./src/adapters/paraglide.ts",
     "./adapters/i18next": "./src/adapters/i18next.ts",
@@ -33,6 +34,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./config": {
+        "types": "./dist/config.d.ts",
+        "default": "./dist/config.js"
       },
       "./adapters/custom": {
         "types": "./dist/adapters/custom.d.ts",

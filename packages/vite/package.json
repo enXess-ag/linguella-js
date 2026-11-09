@@ -28,6 +28,9 @@
     "build": "tsdown",
     "typecheck": "tsc"
   },
+  "dependencies": {
+    "@linguella/core": "workspace:*"
+  },
   "peerDependencies": {
     "vite": ">=8"
   },
