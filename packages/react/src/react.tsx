@@ -55,6 +55,8 @@ export function Message<F extends AnyMessage>(
   props: MessageProps<F>,
 ): ReactNode;
 export function Message(props: MessageImplProps): ReactNode {
+  // Subscribes to the context, so plain messages follow locale changes too.
+  useLinguella();
   return <mode.Message {...props} />;
 }
 
