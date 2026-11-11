@@ -14,6 +14,7 @@ const OPTIONS = /^virtual:linguella\/options$/u;
  * @typedef {{
  *   resolve: { conditionNames?: string[] },
  *   plugins: unknown[],
+ *   cache?: boolean | { name?: string },
  * }} WebpackConfig
  * @typedef {{
  *   isServer: boolean,
@@ -119,6 +120,11 @@ function withLinguella(nextConfig, { inline = false, connection } = {}) {
             optionsFile,
           ),
         );
+        // Next's cache key ignores env variables, so a cache from a plain build
+        // would be reused for an inline one, and the other way round.
+        if (typeof result.cache === 'object') {
+          result.cache.name = `${result.cache.name ?? 'client'}-linguella-inline`;
+        }
       }
       return result;
     },
