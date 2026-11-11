@@ -407,7 +407,7 @@ What `withLinguella` does:
 
 ## Known limitations
 
-- **With Paraglide, change the locale through Linguella.** Use `setLocale` from `useI18n()`. Paraglide has no way to tell when its `setLocale()` is called directly, so the components using Linguella wouldn't re-render.
+- **With Paraglide, change the locale through Linguella.** Use `setLocale` from `useI18n()` to switch without a page reload. Paraglide's own `setLocale()` reloads the page by default, and with `{ reload: false }` the components using Linguella don't re-render.
 - **One runtime per app, created at module level.** On a server, that runtime and its i18n instance are shared by every request, so the server renders the locale the module was initialized with. Per-request locales on the server aren't supported yet.
 - **Server Components** can't render messages yet: `<Message>` and `useI18n()` are used in client components.
 - **Vite with server-side rendering** hasn't been tested with inline editing. `@linguella/react` renders plain text until hydrated, as in Next, which should keep hydration matching.
