@@ -1,7 +1,7 @@
 import { createRuntime } from '#linguella-runtime';
 
 import type { Linguella } from './runtime';
-import type { Adapter } from './types';
+import type { Adapter, LinguellaConfig } from './types';
 
 /**
  * Builds the runtime for an adapter. Call it once, at module level, and hand
@@ -13,6 +13,17 @@ import type { Adapter } from './types';
 export function createLinguella<M>(adapter: Adapter<M>): {
   m: M;
   linguella: Linguella;
-} {
-  return { m: adapter.messages, linguella: createRuntime(adapter.config) };
+};
+/** For adapters without an `m` of their own, like Paraglide's. */
+export function createLinguella(adapter: { config: LinguellaConfig }): {
+  linguella: Linguella;
+};
+export function createLinguella(adapter: {
+  messages?: unknown;
+  config: LinguellaConfig;
+}): { m?: unknown; linguella: Linguella } {
+  const linguella = createRuntime(adapter.config);
+  return 'messages' in adapter
+    ? { m: adapter.messages, linguella }
+    : { linguella };
 }

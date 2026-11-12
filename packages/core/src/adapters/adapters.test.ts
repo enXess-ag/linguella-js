@@ -157,4 +157,13 @@ describe('paraglide', () => {
     await config.setLocale('de');
     expect(runtime.setLocale).toHaveBeenCalledWith('de', { reload: false });
   });
+
+  it('returns no `m`, so apps import it from Paraglide', () => {
+    const result = createLinguella(
+      paraglide({ messages: { 'cart-items': cart_items }, runtime }),
+    );
+    expect(result).not.toHaveProperty('m');
+    // @ts-expect-error -- no `m` on the Paraglide result
+    void result.m;
+  });
 });

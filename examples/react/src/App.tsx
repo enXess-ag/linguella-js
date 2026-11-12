@@ -8,13 +8,13 @@ import { i18next } from '@linguella/core/adapters/i18next';
 import { paraglide } from '@linguella/core/adapters/paraglide';
 import { LinguellaProvider, Message, useI18n } from '@linguella/react';
 
-import { m as paraglideMessages } from './paraglide/messages';
+import { m } from './paraglide/messages';
 import * as paraglideRuntime from './paraglide/runtime';
 import en from '../messages/en.json';
 import de from '../messages/de.json';
 
-const { m: pm, linguella: paraglideLinguella } = createLinguella(
-  paraglide({ messages: paraglideMessages, runtime: paraglideRuntime }),
+const { linguella: paraglideLinguella } = createLinguella(
+  paraglide({ messages: m, runtime: paraglideRuntime }),
 );
 
 type AppMessages = {
@@ -84,14 +84,14 @@ function ParaglideMain() {
   return (
     <main>
       <LocaleSwitcher />
-      <section>{t(pm.translation_key)}</section>
+      <section>{t(m.translation_key)}</section>
       <section>
-        <Message message={pm.translation_key_via_message} />
+        <Message message={m.translation_key_via_message} />
       </section>
-      <section>{t(pm.translation_key_with_parameters, { count: 2 })}</section>
+      <section>{t(m.translation_key_with_parameters, { count: 2 })}</section>
       <section>
         <Message
-          message={pm.translation_key_with_parameters_via_message}
+          message={m.translation_key_with_parameters_via_message}
           data={{ count: 2 }}
         />
       </section>

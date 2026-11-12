@@ -1,4 +1,4 @@
-import type { Adapter, AnyMessage } from '../types';
+import type { AnyMessage, LinguellaConfig } from '../types';
 
 /** The parts of Paraglide's generated `runtime.js` the adapter needs. */
 export interface ParaglideRuntime {
@@ -12,21 +12,24 @@ export interface ParaglideRuntime {
   ): void | Promise<void>;
 }
 
-export function paraglide<M extends object>({
+/**
+ * Returns no `m`: import it from `./paraglide/messages` in components, since
+ * Paraglide's tooling only recognizes that import.
+ */
+export function paraglide({
   messages,
   runtime,
 }: {
-  /** The generated `m`. */
-  messages: M;
+  /** The generated `m`, to read message ids from. */
+  messages: object;
   runtime: ParaglideRuntime;
-}): Adapter<M> {
+}): { config: LinguellaConfig } {
   // Not the function names: keys like `checkout.title` compile to
   // `checkout_title`, and minifiers mangle them. Built on first use, since
   // only inline editing asks.
   let ids: Map<unknown, string> | undefined;
 
   return {
-    messages,
     config: {
       resolveId(message: AnyMessage) {
         ids ??= new Map(
