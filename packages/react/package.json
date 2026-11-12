@@ -2,6 +2,7 @@
   "name": "@linguella/react",
   "version": "0.1.0",
   "description": "React 19 bindings for Linguella: LinguellaProvider, useI18n and <Message>.",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/enXess-ag/linguella-js.git",
@@ -13,10 +14,11 @@
     "dist"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
   },
   "imports": {
-    "#mode": {
+    "#linguella-mode": {
       "linguella-inline": "./src/inline.tsx",
       "default": "./src/plain.ts"
     }
@@ -27,10 +29,11 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
-      }
+      },
+      "./package.json": "./package.json"
     },
     "imports": {
-      "#mode": {
+      "#linguella-mode": {
         "linguella-inline": "./dist/inline.js",
         "default": "./dist/plain.js"
       }
@@ -41,14 +44,17 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@linguella/core": "workspace:*",
     "@linguella/overlay": "workspace:*"
   },
   "peerDependencies": {
+    "@linguella/core": "workspace:^",
     "react": "^19.0.0"
   },
   "devDependencies": {
+    "@linguella/core": "workspace:*",
     "@types/react": "^19.2.18",
-    "react": "^19.2.8"
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.3.0"
   }
 }

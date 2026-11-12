@@ -1,0 +1,53 @@
+{
+  "name": "@linguella/next",
+  "version": "0.1.0",
+  "description": "Next.js 16 (App Router, Turbopack) bindings for Linguella.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enXess-ag/linguella-js.git",
+    "directory": "packages/next"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./config": {
+        "types": "./dist/config.d.ts",
+        "default": "./dist/config.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@linguella/react": "workspace:*"
+  },
+  "peerDependencies": {
+    "@linguella/core": "workspace:^",
+    "next": ">=16",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@linguella/core": "workspace:*",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "next": "^16.4.5",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  }
+}

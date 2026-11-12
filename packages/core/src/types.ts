@@ -1,9 +1,4 @@
-/**
- * A message is any function that returns its translated string.
- * Paraglide's compiled messages already are one; string-keyed libraries get
- * them from `createMessages()`. Call sites reference them statically
- * (`m.cart_items`), which is what keeps per-message tree-shaking intact.
- */
+/** A message: any function that returns its translated string. */
 // `any[]` is the only parameter list every message is assignable to and that
 // can still be called; `unknown[]` rejects typed messages, `never[]` calls.
 // oxlint-disable-next-line typescript/no-explicit-any -- function top type
@@ -13,14 +8,17 @@ export type AnyMessage = (...args: any[]) => string;
 export type MessageData<F extends AnyMessage> =
   Parameters<F> extends []
     ? undefined
-    : Parameters<F> extends [(infer D)?, ...unknown[]]
-      ? NonNullable<D> extends Record<string, never>
-        ? undefined
-        : D
-      : undefined;
+    : Parameters<F> extends [infer D, ...unknown[]]
+      ? NoData<D, D>
+      : Parameters<F> extends [(infer D)?, ...unknown[]]
+        ? NoData<D, D | undefined>
+        : undefined;
+
+type NoData<D, Otherwise> =
+  NonNullable<D> extends Record<string, never> ? undefined : Otherwise;
 
 /** True only for `any`, which would otherwise match every branch below. */
-export type IsAny<T> = 0 extends 1 & T ? true : false;
+type IsAny<T> = 0 extends 1 & T ? true : false;
 
 /** The arguments after the message: none, optional or required data. */
 export type MessageArgs<D> =
@@ -34,6 +32,14 @@ export type MessageArgs<D> =
           ? [data?: D]
           : [data: D];
 
+/** `MessageArgs` as a component's `data` prop. */
+export type MessageDataProp<D> =
+  MessageArgs<D> extends []
+    ? { data?: never }
+    : MessageArgs<D> extends [unknown]
+      ? { data: MessageArgs<D>[0] }
+      : { data?: Exclude<MessageArgs<D>[0], undefined> };
+
 export type TranslateFn = <F extends AnyMessage>(
   message: F,
   ...args: MessageArgs<MessageData<F>>
@@ -41,36 +47,24 @@ export type TranslateFn = <F extends AnyMessage>(
 
 export interface LinguellaConfig {
   resolveId: (message: AnyMessage) => string;
-  /** Every locale the app can switch to. */
   locales: readonly string[];
-  /** The library's current locale. */
   getLocale: () => string;
-  /** Switches the library's locale; adapters re-render once it settles. */
   setLocale: (locale: string) => void | Promise<void>;
-  /**
-   * Renders a message in any locale, not just the current one. Inline editing
-   * uses it to list all translations and to hint at missing ones; without it,
-   * only the current locale is shown.
-   */
+  /** Called on every locale change, also those made without `setLocale`. */
+  subscribeLocale?: ((listener: () => void) => void) | undefined;
+  /** A message in any locale; inline editing lists every translation with it. */
   renderIn?:
     | ((message: AnyMessage, data: unknown, locale: string) => string)
     | undefined;
-  /**
-   * Fills a draft's variables to preview it in place. Defaults to replacing
-   * `{name}` placeholders; libraries with other syntax (`{{name}}`, ICU) pass
-   * their own.
-   */
+  /** Previews a draft with the message's data. Defaults to `{name}` placeholders. */
   formatDraft?:
     | ((template: string, data: unknown, locale: string) => string)
     | undefined;
-  /** The variable names a draft uses, to warn about missing ones. Defaults to `{name}`. */
+  /** The variables a draft uses. Defaults to `{name}` placeholders. */
   variablesIn?: ((template: string) => Set<string>) | undefined;
 }
 
-/**
- * Connects an i18n library: its messages and how Linguella drives it. Made by
- * the functions in `@linguella/core/adapters/*`.
- */
+/** Connects an i18n library; made by `@linguella/core/adapters/*`. */
 export interface Adapter<M> {
   messages: M;
   config: LinguellaConfig;

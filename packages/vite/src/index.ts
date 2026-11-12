@@ -1,3 +1,4 @@
+import { checkConnection, type Connection } from '@linguella/core/config';
 import { defaultClientConditions, type Plugin } from 'vite';
 
 export interface LinguellaOptions {
@@ -7,14 +8,7 @@ export interface LinguellaOptions {
    */
   inline?: boolean | undefined;
   /** The Linguella project to sign in to and edit; without it, inspect only. */
-  connection?:
-    | {
-        /** From the project's settings on Linguella. */
-        clientId: string;
-        /** Where Linguella runs, e.g. `https://app.linguella.com`. */
-        url: string;
-      }
-    | undefined;
+  connection?: Connection | undefined;
 }
 
 /** Picks the inline editing build of the `@linguella/*` packages. */
@@ -26,16 +20,15 @@ export function linguella({
   inline = false,
   connection,
 }: LinguellaOptions = {}): Plugin {
+  if (inline && connection) checkConnection(connection);
   return {
     name: 'linguella',
     config: () =>
       inline
         ? {
             resolve: { conditions: [...defaultClientConditions, CONDITION] },
-            // Paraglide message ids are function names; keep them readable.
-            build: { rolldownOptions: { output: { keepNames: true } } },
             optimizeDeps: {
-              // The optimizer resolves `#mode`/`#runtime` without our condition and would
+              // The optimizer resolves `#linguella-mode`/`#linguella-runtime` without our condition and would
               // bundle the plain entries; served unbundled, Vite's resolver applies it.
               exclude: [
                 '@linguella/core',

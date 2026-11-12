@@ -2,8 +2,8 @@ import type { UserConfig } from 'tsdown';
 
 /** Shared build for the `@linguella/*` packages. */
 export const config = (options: UserConfig = {}): UserConfig => ({
-  entry: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts'],
-  // One output file per source file: `#runtime` and `#mode` stay imports,
+  entry: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts', '!src/**/*.test.ts'],
+  // One output file per source file: `#linguella-runtime` and `#linguella-mode` stay imports,
   // so the consumer's bundler still picks plain or inline by condition.
   unbundle: true,
   format: 'esm',

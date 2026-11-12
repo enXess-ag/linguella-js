@@ -9,17 +9,12 @@ import type { MessageImplProps, MessageProps, Mode } from './types';
 
 const NOOP = () => {};
 
-/**
- * Tags the message so the overlay can find, preview and edit it. Renders
- * plain text until hydrated: the server only has the plain runtime, and
- * drafts live in the browser's sessionStorage.
- */
+/** Tags the message for the overlay; plain text until hydrated, like the server's. */
 function InspectedMessage<F extends AnyMessage>(
   props: MessageProps<F>,
 ): ReactNode;
 function InspectedMessage({ message, data }: MessageImplProps): ReactNode {
-  // The context's snapshot changes with drafts and "show keys", which
-  // re-renders this.
+  // The context's snapshot also changes with drafts and "show keys".
   const { runtime, hydrated } = useLinguella();
   const span = useRef<HTMLSpanElement>(null);
   const inline = hydrated && isInlineRuntime(runtime) ? runtime : null;

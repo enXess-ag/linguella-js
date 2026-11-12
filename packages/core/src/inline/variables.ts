@@ -19,7 +19,7 @@ export function delimited(
     interpolate(template, inputs) {
       const values = isRecord(inputs) ? inputs : {};
       return template.replaceAll(variable, (match, name: string) =>
-        name in values ? String(values[name]) : match,
+        Object.hasOwn(values, name) ? String(values[name]) : match,
       );
     },
     variablesIn: (text) =>

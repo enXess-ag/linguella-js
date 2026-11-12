@@ -11,6 +11,6 @@ export default withLinguella(
     connection:
       clientId === ''
         ? undefined
-        : { clientId, url: url === '' ? 'https://linguella.enxess.li' : url },
+        : { clientId, url: url === '' ? 'https://app.linguella.li' : url },
   },
 );

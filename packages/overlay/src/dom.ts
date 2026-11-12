@@ -40,19 +40,23 @@ export function elementAt(x: number, y: number): Element | null {
 }
 
 // A tagged message, or the ids whose `t()` text a control's attributes hold.
+// Messages without an id (functions not taken from `m`) can't be edited.
 export function messagesOf(
   element: Element,
   runtime: InlineRuntime,
 ): Array<readonly [id: string, entry: MessageEntry]> {
-  const entry = runtime.rendered.get(element);
-  if (entry) return [[runtime.config.resolveId(entry.message), entry]];
   const byId = new Map<string, MessageEntry>();
-  for (const attribute of TEXT_ATTRIBUTES) {
-    const text = element.getAttribute(attribute);
-    if (text === null || text === '') continue;
-    for (const [id, found] of runtime.entriesForText(text)) {
-      byId.set(id, found);
+  const entry = runtime.rendered.get(element);
+  if (entry) byId.set(runtime.config.resolveId(entry.message), entry);
+  else {
+    for (const attribute of TEXT_ATTRIBUTES) {
+      const text = element.getAttribute(attribute);
+      if (text === null || text === '') continue;
+      for (const [id, found] of runtime.entriesForText(text)) {
+        byId.set(id, found);
+      }
     }
   }
+  byId.delete('');
   return [...byId];
 }

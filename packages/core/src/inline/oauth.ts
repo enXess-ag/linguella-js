@@ -1,11 +1,6 @@
+import type { Connection } from '../config';
 import { isRecord } from '../guards';
-
-export interface Connection {
-  /** From the project's settings on Linguella. */
-  clientId: string;
-  /** Where Linguella runs, e.g. `https://app.linguella.com`. */
-  url: string;
-}
+import { RequestError } from './project';
 
 export interface Session {
   accessToken: string;
@@ -54,17 +49,18 @@ async function requestTokens(
   url: string,
   body: Record<string, string>,
 ): Promise<Session> {
-  const response = await fetch(new URL('/api/oauth/token', url), {
+  const response = await fetch(new URL('/api/v1/oauth/token', url), {
     method: 'POST',
     body: new URLSearchParams(body),
   });
-  const json: unknown = await response.json();
+  // A proxy's error page isn't JSON; the status still counts.
+  const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const reason =
       isRecord(json) && typeof json['error'] === 'string'
         ? json['error']
         : response.status;
-    throw new Error(`Token request failed: ${reason}`);
+    throw new RequestError(response.status, `Token request failed: ${reason}`);
   }
   if (
     !isRecord(json) ||
@@ -189,6 +185,8 @@ export function completeLoginInPopup(): boolean {
   const error = params?.get('error') ?? null;
   if (
     !isMessageTarget(opener) ||
+    // `redirectUri()`; other popups with `code` and `state` are the app's own.
+    landing?.pathname !== '/' ||
     state === null ||
     (code === null && error === null)
   ) {

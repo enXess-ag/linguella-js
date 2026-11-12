@@ -2,6 +2,7 @@
   "name": "@linguella/core",
   "version": "0.1.0",
   "description": "Linguella runtime and i18n library adapters (Paraglide, i18next, FormatJS, custom).",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/enXess-ag/linguella-js.git",
@@ -14,14 +15,16 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./config": "./src/config.ts",
     "./adapters/custom": "./src/adapters/custom.ts",
     "./adapters/paraglide": "./src/adapters/paraglide.ts",
     "./adapters/i18next": "./src/adapters/i18next.ts",
     "./adapters/formatjs": "./src/adapters/formatjs.ts",
-    "./internal": "./src/internal.ts"
+    "./internal": "./src/internal.ts",
+    "./package.json": "./package.json"
   },
   "imports": {
-    "#runtime": {
+    "#linguella-runtime": {
       "linguella-inline": "./src/inline/entry.ts",
       "default": "./src/runtime-plain.ts"
     }
@@ -32,6 +35,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./config": {
+        "types": "./dist/config.d.ts",
+        "default": "./dist/config.js"
       },
       "./adapters/custom": {
         "types": "./dist/adapters/custom.d.ts",
@@ -52,10 +59,11 @@
       "./internal": {
         "types": "./dist/internal.d.ts",
         "default": "./dist/internal.js"
-      }
+      },
+      "./package.json": "./package.json"
     },
     "imports": {
-      "#runtime": {
+      "#linguella-runtime": {
         "linguella-inline": "./dist/inline/entry.js",
         "default": "./dist/runtime-plain.js"
       }

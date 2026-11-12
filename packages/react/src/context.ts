@@ -6,6 +6,11 @@ export type LinguellaContextValue = {
   runtime: Linguella;
   /** Changes on every runtime change, so consumers re-render. */
   snapshot: Snapshot;
+  /**
+   * False during server rendering and hydration. Inline editing waits for it,
+   * so the first browser render matches the server's plain one.
+   */
+  hydrated: boolean;
 };
 
 export const LinguellaContext = createContext<LinguellaContextValue | null>(

@@ -5,11 +5,23 @@ import {
   type PropsWithChildren,
   type ReactNode,
 } from 'react';
-import { mode } from '#mode';
+import { mode } from '#linguella-mode';
 import type { AnyMessage, Linguella, TranslateFn } from '@linguella/core';
+import { plainT } from '@linguella/core/internal';
 
 import { LinguellaContext, useLinguella } from './context';
 import type { MessageImplProps, MessageProps } from './types';
+
+const subscribeNever = () => () => {};
+
+/** False while server rendering and hydrating, true afterwards. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+}
 
 export function LinguellaProvider({
   linguella,
@@ -21,13 +33,15 @@ export function LinguellaProvider({
   const snapshot = useSyncExternalStore(
     linguella.subscribe,
     linguella.getSnapshot,
+    linguella.getSnapshot,
   );
+  const hydrated = useHydrated();
 
   useEffect(() => mode.mount?.(linguella), [linguella]);
 
   const value = useMemo(
-    () => ({ runtime: linguella, snapshot }),
-    [linguella, snapshot],
+    () => ({ runtime: linguella, snapshot, hydrated }),
+    [linguella, snapshot, hydrated],
   );
 
   return <LinguellaContext value={value}>{children}</LinguellaContext>;
@@ -41,6 +55,8 @@ export function Message<F extends AnyMessage>(
   props: MessageProps<F>,
 ): ReactNode;
 export function Message(props: MessageImplProps): ReactNode {
+  // Subscribes to the context, so plain messages follow locale changes too.
+  useLinguella();
   return <mode.Message {...props} />;
 }
 
@@ -51,15 +67,16 @@ export function useI18n(): {
   locales: readonly string[];
   setLocale: (locale: string) => Promise<void>;
 } {
-  const { runtime, snapshot } = useLinguella();
+  const { runtime, snapshot, hydrated } = useLinguella();
 
   return useMemo(
     () => ({
-      t: runtime.t,
+      // Inline `t()` shows drafts, which only the browser has.
+      t: hydrated ? runtime.t : plainT,
       locale: snapshot.locale,
       locales: runtime.config.locales,
       setLocale: runtime.setLocale,
     }),
-    [runtime, snapshot],
+    [runtime, snapshot, hydrated],
   );
 }

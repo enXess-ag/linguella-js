@@ -1,18 +1,11 @@
-/**
- * A value that tells its listeners when it changes. Follows the contract of
- * React's `useSyncExternalStore`, so every framework can wrap it in its own
- * reactivity: Vue `shallowRef`, Svelte `createSubscriber`, Solid `from()`.
- */
+/** A value that notifies on change, following `useSyncExternalStore`'s contract. */
 export interface Store<T> {
   get: () => T;
   set: (next: T | ((current: T) => T)) => void;
   subscribe: (listener: () => void) => () => void;
 }
 
-/**
- * Whether `set` got an updater. Don't store functions in a store: they'd be
- * called as updaters.
- */
+// So a store can't hold functions: they'd be called as updaters.
 function isUpdater<T>(
   next: T | ((current: T) => T),
 ): next is (current: T) => T {

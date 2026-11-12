@@ -31,7 +31,11 @@ export type WeakMessageSchema<K extends string = string> = Record<
   WeakMessageData
 >;
 
-export type MessageId<S extends MessageSchema> = Extract<keyof S, string>;
+/** Keys of `S`, minus those that can't be messages (see the proxy below). */
+export type MessageId<S extends MessageSchema> = Exclude<
+  Extract<keyof S, string>,
+  'then' | keyof typeof Object.prototype
+>;
 
 const MESSAGE_ID: unique symbol = Symbol.for('linguella.message-id');
 
@@ -41,14 +45,7 @@ export type Messages<S extends MessageSchema> = {
   };
 };
 
-/**
- * Wraps any string-based `t(key, data)` so it can be used like Paraglide's `m`:
- * `m.cart_items` is a function that calls `translate('cart_items', data)`.
- * Each function is created once per key, so its identity is stable.
- *
- * @example
- *   export const m = createMessages<AppMessages>((id, data) => i18next.t(id, data));
- */
+/** `m.cart_items` calls `translate('cart_items', data)`; each key's function is created once. */
 export function createMessages<S extends MessageSchema>(
   translate: (id: MessageId<S>, data: S[MessageId<S>]) => string,
 ): Messages<S> {
@@ -79,11 +76,8 @@ export function createMessages<S extends MessageSchema>(
   ) as Messages<S>;
 }
 
-/**
- * An id and data as `translate` expects them. Ids come from property names at
- * runtime, while the schema only exists at the type level, so they can't be
- * checked against it, only trusted.
- */
+// Ids come from property names at runtime and the schema exists only as a
+// type, so they're trusted, not checked.
 export function uncheckedArgs<S extends MessageSchema>(
   id: string,
   data: unknown,

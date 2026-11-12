@@ -24,7 +24,7 @@ const { values: args } = parseArgs({
 });
 
 /** In dependency order, so each publish finds its dependencies. */
-const PACKAGES = ['core', 'overlay', 'react', 'next14', 'vite'];
+const PACKAGES = ['core', 'overlay', 'react', 'next', 'next14', 'vite'];
 /** @type {string | undefined} */
 const scope = args.scope;
 /** @type {string} */
@@ -33,7 +33,7 @@ const prefix = args.prefix ?? '';
 const version = args.version;
 /** @type {string | undefined} */
 const tag = args.tag;
-const dryRun = args['dry-run'] === true;
+const dryRun = args['dry-run'];
 
 const root = path.resolve(import.meta.dirname, '..');
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'linguella-publish-'));
@@ -51,7 +51,7 @@ const run = (cmd, cmdArgs, cwd) =>
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
-    return entry.isDirectory() === true ? walk(file) : [file];
+    return entry.isDirectory() ? walk(file) : [file];
   });
 
 /**

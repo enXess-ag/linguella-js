@@ -8,17 +8,14 @@ import {
   type MessageSchema,
 } from './messages';
 
-export type {
-  MessageId,
-  Messages,
-  MessageSchema,
-  WeakMessageData,
-  WeakMessageSchema,
-} from './messages';
-
 export interface CustomAdapterOptions<S extends MessageSchema> extends Pick<
   LinguellaConfig,
-  'locales' | 'getLocale' | 'setLocale' | 'formatDraft' | 'variablesIn'
+  | 'locales'
+  | 'getLocale'
+  | 'setLocale'
+  | 'subscribeLocale'
+  | 'formatDraft'
+  | 'variablesIn'
 > {
   translate: (id: MessageId<S>, data: S[MessageId<S>]) => string;
   /** Like `translate`, in any locale. Lets inline editing show every translation. */

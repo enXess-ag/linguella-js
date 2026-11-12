@@ -7,30 +7,16 @@ import {
   type PropsWithChildren,
   type ReactNode,
 } from 'react';
-import { mode } from '#mode';
+import { mode } from '#linguella-mode';
 import type { AnyMessage, Linguella, TranslateFn } from '@linguella/core';
-import type { MessageArgs, MessageData } from '@linguella/core/internal';
+import { plainT } from '@linguella/core/internal';
 
 import { LinguellaContext, useLinguella } from './context';
 import type { MessageImplProps, MessageProps } from './types';
 
-function translate<F extends AnyMessage>(
-  message: F,
-  ...args: MessageArgs<MessageData<F>>
-): string;
-function translate(message: AnyMessage, ...args: unknown[]): string {
-  return message(...args);
-}
-
-/** The message as the app was built with it, like the server renders it. */
-const plainT: TranslateFn = translate;
-
 const subscribeNever = () => () => {};
 
-/**
- * False on the server and in the hydration render, true afterwards. React
- * uses the server snapshot while hydrating, then re-renders with the client's.
- */
+/** False while server rendering and hydrating, true afterwards. */
 function useHydrated(): boolean {
   return useSyncExternalStore(
     subscribeNever,
@@ -74,6 +60,8 @@ export function Message<F extends AnyMessage>(
   props: MessageProps<F>,
 ): ReactNode;
 export function Message(props: MessageImplProps): ReactNode {
+  // Subscribes to the context, so plain messages follow locale changes too.
+  useLinguella();
   return <mode.Message {...props} />;
 }
 

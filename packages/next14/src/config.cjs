@@ -14,11 +14,10 @@ const OPTIONS = /^virtual:linguella\/options$/u;
  * @typedef {{
  *   resolve: { conditionNames?: string[] },
  *   plugins: unknown[],
- *   optimization: { minimize?: boolean },
+ *   cache?: boolean | { name?: string },
  * }} WebpackConfig
  * @typedef {{
  *   isServer: boolean,
- *   dev: boolean,
  *   webpack: {
  *     NormalModuleReplacementPlugin: new (pattern: RegExp, file: string) => unknown,
  *   },
@@ -30,22 +29,63 @@ const OPTIONS = /^virtual:linguella\/options$/u;
  */
 
 /**
+ * Not `URL.canParse`: Next 14 still runs on Node 18.
+ * @param {string} url
+ */
+function isUrl(url) {
+  try {
+    return Boolean(new URL(url));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fails the build on a mistyped connection, instead of a 404 when signing in.
+ * @param {{ clientId: string, url: string }} connection
+ */
+function checkConnection({ clientId, url }) {
+  if (!/^[\da-f]{64}$/iu.test(clientId)) {
+    throw new Error(
+      `linguella: connection.clientId must be the 64-character client id from your project's settings on Linguella, got "${clientId}".`,
+    );
+  }
+  if (!isUrl(url)) {
+    throw new Error(`linguella: connection.url is not a URL: "${url}".`);
+  }
+}
+
+/**
+ * `next start` loads the config too, where `node_modules` may be read-only;
+ * the build already wrote the file then.
+ * @param {string} file
+ * @param {string} content
+ */
+function writeIfChanged(file, content) {
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+/**
  * @template {NextConfig} C
  * @param {C} nextConfig
  * @param {import('./config.d.cts').LinguellaOptions} [options]
  * @returns {C}
  */
 function withLinguella(nextConfig, { inline = false, connection } = {}) {
+  if (inline && connection) checkConnection(connection);
   // Webpack has no virtual modules; the options come from a generated file.
   const optionsFile = path.join(
     process.cwd(),
     'node_modules/.cache/linguella/options.mjs',
   );
-  fs.mkdirSync(path.dirname(optionsFile), { recursive: true });
-  fs.writeFileSync(
-    optionsFile,
-    `export const connection = ${JSON.stringify(connection ?? null)};\n`,
-  );
+  if (inline) {
+    writeIfChanged(
+      optionsFile,
+      `export const connection = ${JSON.stringify(connection ?? null)};\n`,
+    );
+  }
 
   return {
     ...nextConfig,
@@ -80,9 +120,11 @@ function withLinguella(nextConfig, { inline = false, connection } = {}) {
             optionsFile,
           ),
         );
-        // Paraglide message ids are function names, which minifying mangles.
-        // Next 14's minifier can't keep just the names.
-        if (!context.dev) result.optimization.minimize = false;
+        // Next's cache key ignores env variables, so a cache from a plain build
+        // would be reused for an inline one, and the other way round.
+        if (typeof result.cache === 'object') {
+          result.cache.name = `${result.cache.name ?? 'client'}-linguella-inline`;
+        }
       }
       return result;
     },

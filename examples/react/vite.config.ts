@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
             ? undefined
             : {
                 clientId,
-                url: url === '' ? 'https://linguella.enxess.li' : url,
+                url: url === '' ? 'https://app.linguella.li' : url,
               },
       }),
     ],

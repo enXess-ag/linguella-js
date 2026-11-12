@@ -1,10 +1,9 @@
 /** @jsxImportSource preact */
 import type { TargetedPointerEvent, VNode } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { changeCount } from '@linguella/core/internal';
+import { changeCount, readStored, writeStored } from '@linguella/core/internal';
 import { useOverlay } from './context';
 import { EditSection } from './EditSection';
-import { readStored, writeStored } from './storage';
 
 const OPEN_STORAGE_KEY = 'linguella:panel-open';
 const POSITION_STORAGE_KEY = 'linguella:panel-position';
@@ -28,7 +27,12 @@ function isPosition(value: unknown): value is Position {
 }
 
 function readPosition(): Position {
-  const { x, y } = readStored(POSITION_STORAGE_KEY, { x: 1, y: 1 }, isPosition);
+  const { x, y } = readStored(
+    'localStorage',
+    POSITION_STORAGE_KEY,
+    { x: 1, y: 1 },
+    isPosition,
+  );
   return { x: clamp01(x), y: clamp01(y) };
 }
 
@@ -76,7 +80,9 @@ type PillEvent = TargetedPointerEvent<HTMLButtonElement>;
 export function Panel(): VNode {
   const { runtime, snapshot, root, popups, setPopups } = useOverlay();
   const { showKeys, locale, session, editor } = snapshot;
-  const [open, setOpen] = useState(() => readStored(OPEN_STORAGE_KEY, false));
+  const [open, setOpen] = useState(() =>
+    readStored('localStorage', OPEN_STORAGE_KEY, false),
+  );
   const [position, setPosition] = useState(readPosition);
   const [pill, setPill] = useState<HTMLButtonElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -97,7 +103,7 @@ export function Panel(): VNode {
     position.x > 0.5 ? 'end' : 'start',
   ].join(' ');
 
-  useEffect(() => writeStored(OPEN_STORAGE_KEY, open), [open]);
+  useEffect(() => writeStored('localStorage', OPEN_STORAGE_KEY, open), [open]);
 
   const onPointerDown = (event: PillEvent) => {
     if (event.button !== 0) return;
@@ -127,7 +133,7 @@ export function Panel(): VNode {
 
   const onPointerEnd = (event: PillEvent) => {
     if (drag.current?.moved === true) {
-      writeStored(POSITION_STORAGE_KEY, position);
+      writeStored('localStorage', POSITION_STORAGE_KEY, position);
     } else if (drag.current && event.type === 'pointerup') setOpen(!open);
     drag.current = null;
     setDragging(false);

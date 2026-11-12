@@ -2,6 +2,7 @@
   "name": "@linguella/vite",
   "version": "0.1.0",
   "description": "Vite plugin for Linguella that switches inline editing on.",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/enXess-ag/linguella-js.git",
@@ -27,8 +28,11 @@
     "build": "tsdown",
     "typecheck": "tsc"
   },
+  "dependencies": {
+    "@linguella/core": "workspace:*"
+  },
   "peerDependencies": {
-    "vite": ">=7"
+    "vite": ">=8"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

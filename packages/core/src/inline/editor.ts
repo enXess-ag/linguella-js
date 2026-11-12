@@ -1,15 +1,14 @@
-import type { Connection } from './oauth';
-import { fetchFiles, RequestError, submitFiles } from './project';
-import type { Files } from './project';
-import type { SessionApi } from './session';
+import type { Connection } from '../config';
 import { isRecord, toError } from '../guards';
-import { createStore } from '../store';
-import type { Store } from '../store';
+import { readStored, writeStored } from '../storage';
+import { createStore, type Store } from '../store';
+import { fetchFiles, RequestError, submitFiles, type Files } from './project';
+import type { SessionApi } from './session';
 
 /** Locale → key → edited value. */
 export type Drafts = Record<string, Record<string, string>>;
 
-export interface Selection {
+interface Selection {
   key: string;
   /** The text it was opened from; the edit card sits next to it. */
   anchor: Element;
@@ -30,6 +29,8 @@ export interface EditorApi {
   store: Store<EditorState>;
   /** Starts loading the files on sign-in. Safe to call more than once. */
   start: () => void;
+  /** Loads the files again, e.g. after an error. */
+  reload: () => void;
   setEditing: (editing: boolean) => void;
   select: (selection: Selection | null) => void;
   setDraft: (locale: string, key: string, value: string) => void;
@@ -48,21 +49,6 @@ export function changeCount(drafts: Drafts): number {
   );
 }
 
-function storageKey(connection: Connection): string {
-  return `linguella:drafts:${connection.clientId}`;
-}
-
-function readDrafts(connection: Connection): Drafts {
-  try {
-    const stored = sessionStorage.getItem(storageKey(connection));
-    if (stored === null) return NO_DRAFTS;
-    const parsed: unknown = JSON.parse(stored);
-    return isDrafts(parsed) ? parsed : NO_DRAFTS;
-  } catch {
-    return NO_DRAFTS;
-  }
-}
-
 function isDrafts(value: unknown): value is Drafts {
   return (
     isRecord(value) &&
@@ -74,26 +60,17 @@ function isDrafts(value: unknown): value is Drafts {
   );
 }
 
-function writeDrafts(connection: Connection, drafts: Drafts): void {
-  try {
-    if (Object.keys(drafts).length > 0) {
-      sessionStorage.setItem(storageKey(connection), JSON.stringify(drafts));
-    } else {
-      sessionStorage.removeItem(storageKey(connection));
-    }
-  } catch {}
-}
-
 export function createEditor(
   connection: Connection,
   session: SessionApi,
 ): EditorApi {
+  const storageKey = `linguella:drafts:${connection.clientId}`;
   const store = createStore<EditorState>({
     editing: false,
     files: null,
     loadError: null,
     selected: null,
-    drafts: readDrafts(connection),
+    drafts: readStored('sessionStorage', storageKey, NO_DRAFTS, isDrafts),
     submitting: false,
     submitError: null,
     submitted: false,
@@ -103,14 +80,18 @@ export function createEditor(
   const setDrafts = (change: (drafts: Drafts) => Drafts) => {
     const drafts = change(store.get().drafts);
     update({ drafts });
-    writeDrafts(connection, drafts);
+    writeStored(
+      'sessionStorage',
+      storageKey,
+      Object.keys(drafts).length > 0 ? drafts : undefined,
+    );
   };
 
   const load = async () => {
     try {
       const token = await session.getAccessToken();
       if (token !== null)
-        update({ files: await fetchFiles(connection, token) });
+        update({ files: await fetchFiles(connection, token), loadError: null });
     } catch (error) {
       update({ loadError: toError(error) });
     }
@@ -133,12 +114,16 @@ export function createEditor(
   };
 
   const submit = async () => {
-    const { files, drafts } = store.get();
-    const token = await session.getAccessToken();
-    if (files === null || token === null) return;
-    update({ submitting: true, submitError: null });
+    const { files, drafts, submitting } = store.get();
+    if (files === null || submitting) return;
+    // Before any await, so a second click can't submit again.
+    update({ submitting: true, submitError: null, submitted: false });
+    let token: string | null = null;
     try {
-      // Every file in one submit, so each submit is one pull request.
+      token = await session.getAccessToken();
+      if (token === null) return;
+      // Every file in one submit, so each submit is one pull request. Drafts
+      // for a locale whose file didn't load can't be merged, so they stay.
       const merged = Object.fromEntries(
         Object.entries(files).map(([locale, keys]) => [
           locale,
@@ -146,10 +131,23 @@ export function createEditor(
         ]),
       );
       await submitFiles(connection, token, merged);
-      update({ files: await fetchFiles(connection, token), submitted: true });
-      setDrafts(() => NO_DRAFTS);
+      update({ files: merged, submitted: true });
+      setDrafts((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(
+            ([locale]) => !Object.hasOwn(merged, locale),
+          ),
+        ),
+      );
+      // With what others changed. If this fails, `merged` is what was saved.
+      update({ files: await fetchFiles(connection, token) });
     } catch (error) {
-      if (!(error instanceof RequestError && error.status === 409)) {
+      // Submitted; only the reload after it failed.
+      if (store.get().submitted) return;
+      if (
+        token === null ||
+        !(error instanceof RequestError && error.status === 409)
+      ) {
         update({ submitError: toError(error) });
         return;
       }
@@ -172,6 +170,7 @@ export function createEditor(
   return {
     store,
     start,
+    reload: () => void load(),
     setEditing: (editing) => update({ editing }),
     select: (selected) => update({ selected }),
     setDraft(locale, key, value) {
