@@ -1,6 +1,6 @@
 {
   "name": "@linguella/overlay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Inline editing overlay for Linguella, rendered with Preact into its own shadow root.",
   "license": "MIT",
   "repository": {
