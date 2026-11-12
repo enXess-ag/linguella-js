@@ -1,6 +1,6 @@
 {
   "name": "@linguella/next",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Next.js 16 (App Router, Turbopack) bindings for Linguella.",
   "license": "MIT",
   "repository": {
