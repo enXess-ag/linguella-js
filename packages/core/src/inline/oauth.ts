@@ -18,7 +18,8 @@ type CallbackMessage = {
   error: string | null;
 };
 
-const SCOPE = 'translations:write';
+// Linguella grants the part the user holds, so users without AI translation can still sign in.
+const SCOPE = 'translations:write translations:write:machine';
 const POPUP_NAME = 'linguella-login';
 
 function base64Url(bytes: Uint8Array): string {

@@ -4,6 +4,12 @@ import { isRecord } from '../guards';
 /** Locale → key → saved value. */
 export type Files = Record<string, Record<string, unknown>>;
 
+/** Locale → groups of keys with the same saved text. */
+export type Duplicates = Record<string, string[][]>;
+
+const isStrings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
 function uuid(hex: string): string {
   return [
     hex.slice(0, 8),
@@ -63,15 +69,16 @@ async function request(
 export async function fetchFiles(
   connection: Connection,
   token: string,
-): Promise<Files> {
+): Promise<{ files: Files; duplicates: Duplicates }> {
   const project = await request(projectUrl(connection), token);
   const translations = isRecord(project) ? project['translations'] : null;
   if (!isRecord(translations) || !isRecord(translations['files'])) {
     throw new Error('Unexpected response for the project');
   }
   const files: Files = {};
-  // Each locale is `{ kind: 'ok', data: { keys } }` or `{ kind: 'err', data }`;
-  // failed ones are left out.
+  const duplicates: Duplicates = {};
+  // Each locale is `{ kind: 'ok', data: { keys, duplicate_keys } }` or
+  // `{ kind: 'err', data }`; failed ones are left out.
   for (const [locale, result] of Object.entries(translations['files'])) {
     if (
       isRecord(result) &&
@@ -80,9 +87,65 @@ export async function fetchFiles(
       isRecord(result['data']['keys'])
     ) {
       files[locale] = result['data']['keys'];
+      const groups = result['data']['duplicate_keys'];
+      duplicates[locale] = Array.isArray(groups)
+        ? groups.filter((group) => isStrings(group))
+        : [];
     }
   }
-  return files;
+  return { files, duplicates };
+}
+
+/** Key → its text in `lang` and the locales to translate it into. */
+export type TranslationRequests = Record<
+  string,
+  { lang: string; source: string; targets: string[] }
+>;
+
+/** Locale → key → machine translation; keys that failed are only counted. */
+export async function machineTranslate(
+  connection: Connection,
+  token: string,
+  requests: TranslationRequests,
+): Promise<{ translations: Files; failed: number }> {
+  let results: unknown;
+  try {
+    results = await request(
+      projectUrl(connection, '/machine-translations'),
+      token,
+      { method: 'POST', body: JSON.stringify(requests) },
+    );
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 402) {
+      throw new RequestError(
+        402,
+        'Not enough AI translation characters left on your plan.',
+      );
+    }
+    throw error;
+  }
+  if (!isRecord(results)) {
+    throw new Error('Unexpected response for the machine translations');
+  }
+  const translations: Record<string, Record<string, string>> = {};
+  let failed = 0;
+  // Each key is `{ kind: 'ok', data: { [locale]: text } }` or `{ kind: 'err', data }`.
+  for (const [key, result] of Object.entries(results)) {
+    if (
+      !isRecord(result) ||
+      result['kind'] !== 'ok' ||
+      !isRecord(result['data'])
+    ) {
+      failed += 1;
+      continue;
+    }
+    for (const [locale, text] of Object.entries(result['data'])) {
+      if (typeof text === 'string' && text !== '') {
+        translations[locale] = { ...translations[locale], [key]: text };
+      }
+    }
+  }
+  return { translations, failed };
 }
 
 export async function submitFiles(

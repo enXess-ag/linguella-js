@@ -7,8 +7,8 @@ import {
   useRef,
 } from 'preact/hooks';
 import type { VNode } from 'preact';
-import { placeholders } from '@linguella/core/internal';
-import { useOverlay } from './context';
+import { placeholders, translationRequests } from '@linguella/core/internal';
+import { canTranslate, useOverlay } from './context';
 import { messagesOf } from './dom';
 import { placeNextTo } from './Popup';
 
@@ -57,6 +57,10 @@ export function EditCard(): VNode | null {
   // The app's text with its variables left in, as a hint for missing translations.
   const template = (locale: string) =>
     shown && runtime.renderIn(shown.message, placeholders(shown.data), locale);
+  const translatable =
+    canTranslate(snapshot) &&
+    editor.files !== null &&
+    Object.hasOwn(translationRequests(editor.files, editor.drafts, [key]), key);
 
   return (
     <section ref={card} className="editcard" aria-label={`Edit ${key}`}>
@@ -77,6 +81,24 @@ export function EditCard(): VNode | null {
           {variables.map((name) => (
             <code key={name}>{`{${name}}`}</code>
           ))}
+        </div>
+      ) : null}
+      {translatable || editor.translating ? (
+        <div className="row hint">
+          <span className="muted">Empty languages</span>
+          <button
+            type="button"
+            className="button"
+            disabled={editor.translating || editor.submitting}
+            onClick={() => api.translate([key])}
+          >
+            {editor.translating ? 'Translating…' : 'Translate with AI'}
+          </button>
+        </div>
+      ) : null}
+      {editor.translateError ? (
+        <div className="error" role="alert">
+          {editor.translateError.message}
         </div>
       ) : null}
 
@@ -111,6 +133,8 @@ export function EditCard(): VNode | null {
         else if (!file) note = 'No file';
         else if (!plain) note = 'Not plain text';
         else if (variants) note = 'Has variants';
+        else if (draft !== undefined && editor.machine[locale]?.[key] === draft)
+          note = 'AI translation';
         else if (draft !== undefined) note = 'Edited';
         else if (saved === undefined) note = 'Missing';
 

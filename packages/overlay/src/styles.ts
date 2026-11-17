@@ -120,37 +120,6 @@ button:disabled { cursor: default; opacity: 0.6; }
   background: #0f1011;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
 }
-.changes {
-  margin: 0 0 8px;
-  padding: 0;
-  max-height: 200px;
-  overflow: auto;
-  list-style: none;
-}
-.changes li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 4px 0;
-}
-.changes li + li { border-top: 1px solid #27272a; }
-.change {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  text-align: start;
-}
-.change:hover:not(:disabled) .key { text-decoration: underline; }
-.change-value {
-  overflow: hidden;
-  color: #d4d4d8;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .actions { display: flex; gap: 6px; }
 .count {
   min-width: 18px;

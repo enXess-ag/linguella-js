@@ -6,12 +6,14 @@ import {
   writeStored,
   type InlineRuntime,
 } from '@linguella/core/internal';
-import { OverlayContext } from './context';
+import { OverlayContext, type Filter } from './context';
 import { HOST_ATTRIBUTE } from './dom';
 import { EditCard } from './EditCard';
 import { ClickToEdit, Hover } from './Hover';
 import { Panel } from './Panel';
+import { Table } from './Table';
 import { css, documentCss } from './styles';
+import { tableCss } from './tableStyles';
 
 /**
  * Shows the inspector and editor until the returned function is called, in its
@@ -40,6 +42,7 @@ export function mountOverlay(runtime: InlineRuntime): () => void {
 }
 
 const POPUPS_STORAGE_KEY = 'linguella:popups';
+const TABLE_STORAGE_KEY = 'linguella:table-open';
 
 function Overlay({
   runtime,
@@ -65,15 +68,35 @@ function Overlay({
     () => writeStored('localStorage', POPUPS_STORAGE_KEY, popups),
     [popups],
   );
+  const [table, setTable] = useState(() =>
+    readStored('localStorage', TABLE_STORAGE_KEY, false),
+  );
+  useEffect(
+    () => writeStored('localStorage', TABLE_STORAGE_KEY, table),
+    [table],
+  );
+  const [filter, setFilter] = useState<Filter>('all');
   const value = useMemo(
-    () => ({ runtime, snapshot, root, popups, setPopups }),
-    [runtime, snapshot, root, popups],
+    () => ({
+      runtime,
+      snapshot,
+      root,
+      popups,
+      setPopups,
+      table,
+      setTable,
+      filter,
+      setFilter,
+    }),
+    [runtime, snapshot, root, popups, table, filter],
   );
 
   return (
     <OverlayContext.Provider value={value}>
-      <style>{css}</style>
+      <style>{css + tableCss}</style>
       {panel ? <Panel /> : null}
+      {/* Over the panel, under the edit card and popups: same z-index, so DOM order decides. */}
+      {panel && table && snapshot.session?.session ? <Table /> : null}
       <EditCard />
       <Hover />
       {snapshot.session?.session ? <ClickToEdit /> : null}

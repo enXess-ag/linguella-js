@@ -78,7 +78,7 @@ type Drag = {
 type PillEvent = TargetedPointerEvent<HTMLButtonElement>;
 
 export function Panel(): VNode {
-  const { runtime, snapshot, root, popups, setPopups } = useOverlay();
+  const { runtime, snapshot, root, popups, setPopups, table } = useOverlay();
   const { showKeys, locale, session, editor } = snapshot;
   const [open, setOpen] = useState(() =>
     readStored('localStorage', OPEN_STORAGE_KEY, false),
@@ -104,6 +104,10 @@ export function Panel(): VNode {
   ].join(' ');
 
   useEffect(() => writeStored('localStorage', OPEN_STORAGE_KEY, open), [open]);
+  // The table covers the panel's usual corner and has its own Submit.
+  useEffect(() => {
+    if (table) setOpen(false);
+  }, [table]);
 
   const onPointerDown = (event: PillEvent) => {
     if (event.button !== 0) return;
