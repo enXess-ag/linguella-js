@@ -24,7 +24,7 @@ Sign in, then turn on **Edit texts** and click a text, or <kbd>Alt</kbd>/<kbd>‚å
 
 - Edits are drafts. The page previews them in place, with a dashed underline, and the button shows how many there are.
 - Drafts are kept in the tab's `sessionStorage`. They survive reloads, but not closing the tab.
-- **Submit**, at the bottom of the table, sends all drafts to the Linguella project in one change. **Discard** drops them.
+- **Submit**, at the bottom of the table, sends all drafts to the Linguella project in one change. **Discard** drops them. Like in the web app, Submit only shows once every edited key was seen in the **Edited** filter; until then the button is **Review**, which switches to it.
 - If someone else submitted in the meantime, their changes are loaded and the drafts are kept, so they can be checked and submitted again.
 - While signed in, the page shows the texts saved on Linguella, which can be newer than the ones the app was built with. After signing out, it shows the app's own texts, and the drafts are kept for the next sign-in.
 
