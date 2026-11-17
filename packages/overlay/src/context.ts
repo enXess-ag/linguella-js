@@ -32,7 +32,6 @@ export const ALT_CLICK = /Mac|iPhone|iPad/u.test(navigator.platform)
   ? '⌥-click'
   : 'Alt+click';
 
-/** Whether the signed-in user may use AI translations. */
 export const canTranslate = (snapshot: InlineSnapshot): boolean =>
   snapshot.session?.session?.scope
     .split(' ')

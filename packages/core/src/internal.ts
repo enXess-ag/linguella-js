@@ -3,6 +3,10 @@ export * from './types';
 export * from './runtime';
 export * from './inline/runtime';
 export { changeCount, type EditorApi, type EditorState } from './inline/editor';
-export { characterCount, translationRequests } from './inline/translate';
+export {
+  characterCount,
+  isMissing,
+  translationRequests,
+} from './inline/translate';
 export { placeholders } from './inline/variables';
 export { readStored, writeStored } from './storage';

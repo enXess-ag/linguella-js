@@ -11,7 +11,12 @@ import {
   type Files,
 } from './project';
 import type { SessionApi } from './session';
-import { chunkRequests, translationRequests, valueOf } from './translate';
+import {
+  chunkRequests,
+  isMissing,
+  translationRequests,
+  valueOf,
+} from './translate';
 
 /** Locale → key → edited value. */
 export type Drafts = Record<string, Record<string, string>>;
@@ -220,21 +225,15 @@ export function createEditor(
   };
 
   // Only where it's still empty: the user may have typed in the meantime.
-  const fill = (translations: Files) => {
-    const { files, drafts } = store.get();
+  const fill = (translations: Drafts) => {
+    const { files } = store.get();
     if (files === null) return;
     const machine = { ...store.get().machine };
     setDrafts((current) => {
       const next = { ...current };
       for (const [locale, keys] of Object.entries(translations)) {
         for (const [key, text] of Object.entries(keys)) {
-          const value = valueOf(files, drafts, locale, key);
-          if (
-            typeof text !== 'string' ||
-            (value !== undefined && value !== '')
-          ) {
-            continue;
-          }
+          if (!isMissing(valueOf(files, current, locale, key))) continue;
           next[locale] = { ...next[locale], [key]: text };
           machine[locale] = { ...machine[locale], [key]: text };
         }

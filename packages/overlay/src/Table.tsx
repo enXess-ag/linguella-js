@@ -1,9 +1,13 @@
 /** @jsxImportSource preact */
 import type { VNode } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { characterCount, translationRequests } from '@linguella/core/internal';
+import {
+  characterCount,
+  isMissing,
+  translationRequests,
+} from '@linguella/core/internal';
 import { canTranslate, type Filter, useOverlay } from './context';
-import { Grid, isMissing } from './Grid';
+import { Grid } from './Grid';
 import { buildRows, groupDuplicates, searchable } from './rows';
 import { SubmitRow } from './SubmitRow';
 
@@ -16,13 +20,7 @@ const FILTERS: Array<[Filter, string]> = [
 
 /** Every key in every locale, in a drawer like the table in the Linguella web app. */
 export function Table(): VNode | null {
-  const {
-    runtime,
-    snapshot,
-    setTable,
-    filter: status,
-    setFilter: setStatus,
-  } = useOverlay();
+  const { runtime, snapshot, setTable, filter, setFilter } = useOverlay();
   const [query, setQuery] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
@@ -48,11 +46,11 @@ export function Table(): VNode | null {
 
   const search = query.trim().toLowerCase();
   const matching = rows.filter((row) => {
-    if (status === 'edited' && row.edited.size === 0) return false;
-    if (status === 'duplicates' && Object.keys(row.duplicates).length === 0)
+    if (filter === 'edited' && row.edited.size === 0) return false;
+    if (filter === 'duplicates' && Object.keys(row.duplicates).length === 0)
       return false;
     if (
-      status === 'missing' &&
+      filter === 'missing' &&
       !locales.some((locale) => isMissing(row.values[locale]))
     )
       return false;
@@ -64,7 +62,7 @@ export function Table(): VNode | null {
       )
     );
   });
-  const shown = status === 'duplicates' ? groupDuplicates(matching) : matching;
+  const shown = filter === 'duplicates' ? groupDuplicates(matching) : matching;
   const complete = rows.filter((row) =>
     locales.every((locale) => !isMissing(row.values[locale])),
   ).length;
@@ -94,7 +92,7 @@ export function Table(): VNode | null {
   const jump = (key: string) => {
     if (!shown.some((row) => row.key === key)) {
       setQuery('');
-      setStatus('all');
+      setFilter('all');
     }
     setTarget(key);
   };
@@ -230,8 +228,8 @@ export function Table(): VNode | null {
               key={value}
               type="button"
               role="radio"
-              aria-checked={status === value}
-              onClick={() => setStatus(value)}
+              aria-checked={filter === value}
+              onClick={() => setFilter(value)}
             >
               {label}
             </button>

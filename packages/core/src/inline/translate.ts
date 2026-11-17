@@ -8,7 +8,8 @@ const PREFERRED_SOURCES = ['en', 'en-us', 'en-gb'];
 const MAX_TRANSLATIONS_PER_REQUEST = 400;
 const MAX_CHARACTERS_PER_REQUEST = 100_000;
 
-const isMissing = (value: unknown) => value === undefined || value === '';
+export const isMissing = (value: unknown): boolean =>
+  value === undefined || value === '';
 
 /** What a key shows in a locale: its draft, else its saved value. */
 export function valueOf(

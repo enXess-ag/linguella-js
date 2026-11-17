@@ -1,6 +1,7 @@
 /** @jsxImportSource preact */
 import type { VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isMissing } from '@linguella/core/internal';
 import { Cell } from './Cell';
 
 /** One key with its text in every locale, as the table shows it. */
@@ -13,9 +14,6 @@ export interface Row {
   /** Locale → the other keys with the same saved text. */
   duplicates: Readonly<Record<string, readonly string[]>>;
 }
-
-export const isMissing = (value: unknown): boolean =>
-  value === undefined || value === '';
 
 const AI_LABEL = 'Translated by AI, not reviewed';
 

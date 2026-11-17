@@ -1,5 +1,6 @@
 import type { Connection } from '../config';
 import { isRecord } from '../guards';
+import type { Drafts } from './editor';
 
 /** Locale → key → saved value. */
 export type Files = Record<string, Record<string, unknown>>;
@@ -107,7 +108,7 @@ export async function machineTranslate(
   connection: Connection,
   token: string,
   requests: TranslationRequests,
-): Promise<{ translations: Files; failed: number }> {
+): Promise<{ translations: Drafts; failed: number }> {
   let results: unknown;
   try {
     results = await request(
@@ -127,7 +128,7 @@ export async function machineTranslate(
   if (!isRecord(results)) {
     throw new Error('Unexpected response for the machine translations');
   }
-  const translations: Record<string, Record<string, string>> = {};
+  const translations: Drafts = {};
   let failed = 0;
   // Each key is `{ kind: 'ok', data: { [locale]: text } }` or `{ kind: 'err', data }`.
   for (const [key, result] of Object.entries(results)) {

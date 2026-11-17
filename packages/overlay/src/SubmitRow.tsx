@@ -4,7 +4,6 @@ import { useEffect, useState } from 'preact/hooks';
 import { changeCount } from '@linguella/core/internal';
 import { useOverlay } from './context';
 
-/** The change count with Discard and Submit, then how the last submit went. */
 export function SubmitRow(): VNode | null {
   const { runtime, snapshot, filter, setFilter } = useOverlay();
   const drafts = snapshot.editor?.drafts;

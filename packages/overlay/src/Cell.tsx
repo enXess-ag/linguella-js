@@ -1,9 +1,8 @@
 /** @jsxImportSource preact */
 import type { VNode } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isMissing } from '@linguella/core/internal';
 
-const isMissing = (value: string | undefined) =>
-  value === undefined || value === '';
 
 function fitToContent(node: HTMLTextAreaElement) {
   node.style.height = 'auto';
