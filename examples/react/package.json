@@ -15,10 +15,10 @@
     "@formatjs/intl": "^6.1.3",
     "@linguella/core": "workspace:*",
     "@linguella/react": "workspace:*",
-    "i18next": "^26.4.3",
+    "i18next": "^27.2.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-i18next": "^17.0.16"
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@inlang/cli": "^3.6.0",

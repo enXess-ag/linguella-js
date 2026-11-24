@@ -2,7 +2,7 @@ import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { useState, type ReactNode } from 'react';
 
-import { createLinguella, type WeakMessageSchema } from '@linguella/core';
+import { createLinguella } from '@linguella/core';
 import { formatjs } from '@linguella/core/adapters/formatjs';
 import { i18next } from '@linguella/core/adapters/i18next';
 import { paraglide } from '@linguella/core/adapters/paraglide';
@@ -12,6 +12,12 @@ import { m } from './paraglide/messages';
 import * as paraglideRuntime from './paraglide/runtime';
 import en from '../messages/en.json';
 import de from '../messages/de.json';
+
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    resources: { translation: typeof en };
+  }
+}
 
 const { linguella: paraglideLinguella } = createLinguella(
   paraglide({ messages: m, runtime: paraglideRuntime }),
@@ -35,9 +41,7 @@ void i18n.use(initReactI18next).init({
   initAsync: false,
 });
 
-const { m: im, linguella: i18nLinguella } = createLinguella(
-  i18next<WeakMessageSchema<keyof typeof en>>(i18n),
-);
+const { m: im, linguella: i18nLinguella } = createLinguella(i18next(i18n));
 
 const { m: rm, linguella: intlLinguella } = createLinguella(
   formatjs<AppMessages>({ messages: { en, de }, locale: 'en' }),

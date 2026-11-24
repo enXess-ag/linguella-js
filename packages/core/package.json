@@ -87,6 +87,6 @@
   },
   "devDependencies": {
     "@formatjs/intl": "^6.2.1",
-    "i18next": "^26.4.4"
+    "i18next": "^27.2.4"
   }
 }

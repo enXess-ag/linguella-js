@@ -8,7 +8,7 @@ import type { Adapter, LinguellaConfig } from './types';
  * `linguella` to your framework's provider.
  *
  * @example
- *   export const { m, linguella } = createLinguella(i18next<AppMessages>(i18n));
+ *   export const { m, linguella } = createLinguella(i18next(i18n));
  */
 export function createLinguella<M>(adapter: Adapter<M>): {
   m: M;
