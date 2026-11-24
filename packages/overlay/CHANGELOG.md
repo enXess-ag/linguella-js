@@ -1,5 +1,22 @@
 # @linguella/overlay
 
+## 0.3.0
+
+### Minor Changes
+
+- [`b4dac1e`](https://github.com/enXess-ag/linguella-js/commit/b4dac1ee7db58685846db963c0260960076e5e60) Thanks [@thekatze](https://github.com/thekatze)! - Inline editing saves to the new `/translations` request body, `{ immediate_push, drafts }`.
+  The Submit button is now **Save drafts**, with a **Save and push** option a dropdown that pushes the changes right away.
+  Getting translations now also gets the current unpushed drafts.
+  Signing in now also asks for the `provider:push` scope.
+
+### Patch Changes
+
+- [`b4dac1e`](https://github.com/enXess-ag/linguella-js/commit/b4dac1ee7db58685846db963c0260960076e5e60) Thanks [@thekatze](https://github.com/thekatze)! - The panel shows when a saved draft isn't pushed yet, and users with the `provider:push` scope can push it from there.
+
+- [`9acb48d`](https://github.com/enXess-ag/linguella-js/commit/9acb48df76eb83d0625b1a8323aca630568fae1b) Thanks [@thekatze](https://github.com/thekatze)! - update dependencies
+- Updated dependencies [[`cac0293`](https://github.com/enXess-ag/linguella-js/commit/cac0293ac93cf9f9749e1337e4d317cfd97eb0d9), [`b4dac1e`](https://github.com/enXess-ag/linguella-js/commit/b4dac1ee7db58685846db963c0260960076e5e60), [`9acb48d`](https://github.com/enXess-ag/linguella-js/commit/9acb48df76eb83d0625b1a8323aca630568fae1b)]:
+  - @linguella/core@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes
