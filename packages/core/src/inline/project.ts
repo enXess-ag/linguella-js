@@ -1,8 +1,14 @@
 import type { Connection } from '../config';
 import { isRecord } from '../guards';
 
-/** Locale → key → saved value. */
+/** Locale → key → saved value, with the saved draft's keys applied. */
 export type Files = Record<string, Record<string, unknown>>;
+
+/** Locale → the draft saved at Linguella, not pushed yet. */
+export type SavedDrafts = Record<
+  string,
+  { keys: Record<string, unknown>; version: string }
+>;
 
 function uuid(hex: string): string {
   return [
@@ -63,15 +69,17 @@ async function request(
 export async function fetchFiles(
   connection: Connection,
   token: string,
-): Promise<Files> {
+): Promise<{ files: Files; saved: SavedDrafts }> {
   const project = await request(projectUrl(connection), token);
   const translations = isRecord(project) ? project['translations'] : null;
   if (!isRecord(translations) || !isRecord(translations['files'])) {
     throw new Error('Unexpected response for the project');
   }
   const files: Files = {};
-  // Each locale is `{ kind: 'ok', data: { keys } }` or `{ kind: 'err', data }`;
-  // failed ones are left out.
+  const saved: SavedDrafts = {};
+  // Each locale is `{ kind: 'ok', data: { keys, draft } }` or
+  // `{ kind: 'err', data }`; failed ones are left out.
+  // A draft is saved but not pushed yet; it shows as the saved text.
   for (const [locale, result] of Object.entries(translations['files'])) {
     if (
       isRecord(result) &&
@@ -79,22 +87,35 @@ export async function fetchFiles(
       isRecord(result['data']) &&
       isRecord(result['data']['keys'])
     ) {
-      files[locale] = result['data']['keys'];
+      const draft = result['data']['draft'];
+      if (
+        isRecord(draft) &&
+        isRecord(draft['keys']) &&
+        typeof draft['version'] === 'string'
+      ) {
+        saved[locale] = { keys: draft['keys'], version: draft['version'] };
+      }
+      files[locale] = { ...result['data']['keys'], ...saved[locale]?.keys };
     }
   }
-  return files;
+  return { files, saved };
 }
 
-export async function submitFiles(
+/**
+ * Saves whole drafts, each with the version of the saved draft it replaces
+ * (`null` for none), so one saved in the meantime is a 409 instead of lost.
+ */
+export async function submitDrafts(
   connection: Connection,
   token: string,
-  files: Files,
+  drafts: Record<
+    string,
+    { keys: Record<string, unknown>; version: string | null }
+  >,
+  push: boolean,
 ): Promise<void> {
-  const body = Object.fromEntries(
-    Object.entries(files).map(([locale, keys]) => [locale, { keys }]),
-  );
   await request(projectUrl(connection, '/translations'), token, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body: JSON.stringify({ immediate_push: push, drafts }),
   });
 }

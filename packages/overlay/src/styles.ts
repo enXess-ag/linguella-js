@@ -92,6 +92,27 @@ button:disabled { cursor: default; opacity: 0.6; }
 .button:hover:not(:disabled) { background: #3f3f46; }
 .button.primary { border-color: #2563eb; background: #2563eb; }
 .button.primary:hover:not(:disabled) { background: #1d4ed8; }
+.split { position: relative; display: flex; gap: 1px; }
+.split > .button:first-child:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.split > .button + .button { border-start-start-radius: 0; border-end-start-radius: 0; }
+.menu {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  right: 0;
+  padding: 4px;
+  border: 1px solid #3f3f46;
+  border-radius: 8px;
+  background: #0f1011;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+.menu button {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  white-space: nowrap;
+}
+.menu button:hover { background: #27272a; }
 .select {
   padding: 4px 24px 4px 8px;
   border: 1px solid #3f3f46;

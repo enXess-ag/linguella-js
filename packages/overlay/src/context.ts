@@ -23,3 +23,7 @@ export function useOverlay(): OverlayContextValue {
 export const ALT_CLICK = /Mac|iPhone|iPad/u.test(navigator.platform)
   ? '⌥-click'
   : 'Alt+click';
+
+export const canPush = (snapshot: InlineSnapshot): boolean =>
+  snapshot.session?.session?.scope.split(' ').includes('provider:push') ??
+  false;

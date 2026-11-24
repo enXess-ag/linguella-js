@@ -2,7 +2,13 @@ import type { Connection } from '../config';
 import { isRecord, toError } from '../guards';
 import { readStored, writeStored } from '../storage';
 import { createStore, type Store } from '../store';
-import { fetchFiles, RequestError, submitFiles, type Files } from './project';
+import {
+  fetchFiles,
+  RequestError,
+  submitDrafts,
+  type Files,
+  type SavedDrafts,
+} from './project';
 import type { SessionApi } from './session';
 
 /** Locale → key → edited value. */
@@ -17,6 +23,7 @@ interface Selection {
 export interface EditorState {
   editing: boolean;
   files: Files | null;
+  saved: SavedDrafts;
   loadError: Error | null;
   selected: Selection | null;
   drafts: Drafts;
@@ -37,7 +44,8 @@ export interface EditorApi {
   /** Drops the key's drafts, in one locale or all. */
   revert: (key: string, locale?: string) => void;
   discard: () => void;
-  submit: () => void;
+  /** Saves the drafts; `push` also pushes them to the provider right away. */
+  submit: (push: boolean) => void;
 }
 
 const NO_DRAFTS: Drafts = {};
@@ -68,6 +76,7 @@ export function createEditor(
   const store = createStore<EditorState>({
     editing: false,
     files: null,
+    saved: {},
     loadError: null,
     selected: null,
     drafts: readStored('sessionStorage', storageKey, NO_DRAFTS, isDrafts),
@@ -91,7 +100,7 @@ export function createEditor(
     try {
       const token = await session.getAccessToken();
       if (token !== null)
-        update({ files: await fetchFiles(connection, token), loadError: null });
+        update({ ...(await fetchFiles(connection, token)), loadError: null });
     } catch (error) {
       update({ loadError: toError(error) });
     }
@@ -113,8 +122,8 @@ export function createEditor(
     onSession();
   };
 
-  const submit = async () => {
-    const { files, drafts, submitting } = store.get();
+  const submit = async (push: boolean) => {
+    const { files, saved, drafts, submitting } = store.get();
     if (files === null || submitting) return;
     // Before any await, so a second click can't submit again.
     update({ submitting: true, submitError: null, submitted: false });
@@ -122,15 +131,26 @@ export function createEditor(
     try {
       token = await session.getAccessToken();
       if (token === null) return;
-      // Every file in one submit, so each submit is one pull request. Drafts
-      // for a locale whose file didn't load can't be merged, so they stay.
+      // Every draft in one submit, so a push is one pull request. Drafts for
+      // a locale whose file didn't load can't be checked, so they stay.
+      const sent = Object.fromEntries(
+        Object.keys(files)
+          .filter((locale) => locale in saved || locale in drafts)
+          .map((locale) => [
+            locale,
+            {
+              keys: { ...saved[locale]?.keys, ...drafts[locale] },
+              version: saved[locale]?.version ?? null,
+            },
+          ]),
+      );
+      await submitDrafts(connection, token, sent, push);
       const merged = Object.fromEntries(
         Object.entries(files).map(([locale, keys]) => [
           locale,
           { ...keys, ...drafts[locale] },
         ]),
       );
-      await submitFiles(connection, token, merged);
       update({ files: merged, submitted: true });
       setDrafts((current) =>
         Object.fromEntries(
@@ -140,27 +160,28 @@ export function createEditor(
         ),
       );
       // With what others changed. If this fails, `merged` is what was saved.
-      update({ files: await fetchFiles(connection, token) });
+      update(await fetchFiles(connection, token));
     } catch (error) {
       // Submitted; only the reload after it failed.
       if (store.get().submitted) return;
-      if (
-        token === null ||
-        !(error instanceof RequestError && error.status === 409)
-      ) {
+      if (token === null) {
         update({ submitError: toError(error) });
         return;
       }
-      // Someone else submitted first; load their changes and keep the drafts on top.
+      // Someone else saved first, or a failed push already saved the drafts
+      // at a new version; load that and keep the drafts on top.
+      const conflict = error instanceof RequestError && error.status === 409;
       try {
         update({
-          files: await fetchFiles(connection, token),
-          submitError: new Error(
-            'Someone else submitted in the meantime. Their changes are loaded now. Check your edits and submit again.',
-          ),
+          ...(await fetchFiles(connection, token)),
+          submitError: conflict
+            ? new Error(
+                'Someone else saved in the meantime. Their changes are loaded now. Check your edits and save again.',
+              )
+            : toError(error),
         });
       } catch (reloadError) {
-        update({ submitError: toError(reloadError) });
+        update({ submitError: toError(conflict ? reloadError : error) });
       }
     } finally {
       update({ submitting: false });
@@ -198,6 +219,6 @@ export function createEditor(
       });
     },
     discard: () => setDrafts(() => NO_DRAFTS),
-    submit: () => void submit(),
+    submit: (push) => void submit(push),
   };
 }
