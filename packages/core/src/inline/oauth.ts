@@ -18,7 +18,7 @@ type CallbackMessage = {
   error: string | null;
 };
 
-const SCOPE = 'translations:write provider:push';
+const SCOPE = 'catalog:write provider:push';
 const POPUP_NAME = 'linguella-login';
 
 function base64Url(bytes: Uint8Array): string {

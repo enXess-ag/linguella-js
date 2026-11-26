@@ -13,7 +13,7 @@ function storeSession(expiresAt: number): void {
     refreshToken: 'refresh',
     expiresAt,
     name: 'Ada',
-    scope: 'translations:write',
+    scope: 'catalog:write',
   };
   sessionStorage.setItem(storageKey, JSON.stringify(session));
 }
@@ -26,7 +26,7 @@ const tokens = {
   refresh_token: 'refresh-2',
   expires_in: 3600,
   name: 'Ada',
-  scope: 'translations:write',
+  scope: 'catalog:write',
 };
 
 function stubFetch(implementation: (input: URL) => Promise<Response>) {

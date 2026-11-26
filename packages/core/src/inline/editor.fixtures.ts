@@ -16,7 +16,7 @@ export const session: Session = {
   refreshToken: 'refresh',
   expiresAt: Date.now() + 60 * 60 * 1000,
   name: 'Ada',
-  scope: 'translations:write',
+  scope: 'catalog:write',
 };
 
 const respond = (status: number, body: unknown) =>
@@ -41,7 +41,10 @@ export function serve(
     /** Loading fails after a submit. */
     reloadFails?: boolean;
     /** Locale → the draft saved at Linguella. */
-    drafts?: Record<string, { keys: Record<string, string>; version: string }>;
+    drafts?: Record<
+      string,
+      { messages: Record<string, string>; version: string }
+    >;
   } = {},
 ): unknown[] {
   const submits: unknown[] = [];
@@ -49,7 +52,7 @@ export function serve(
     'fetch',
     vi.fn((input: URL, init?: RequestInit) => {
       const post = init?.method === 'POST';
-      if (input.pathname !== (post ? `${PROJECT}/translations` : PROJECT)) {
+      if (input.pathname !== (post ? `${PROJECT}/catalog` : PROJECT)) {
         return Promise.resolve(respond(404, {}));
       }
       if (!post) {
@@ -61,10 +64,13 @@ export function serve(
             locale,
             broken.includes(locale)
               ? { kind: 'err', data: 'unreadable' }
-              : { kind: 'ok', data: { keys, draft: drafts[locale] ?? null } },
+              : {
+                  kind: 'ok',
+                  data: { messages: keys, draft: drafts[locale] ?? null },
+                },
           ]),
         );
-        return Promise.resolve(respond(200, { translations: { files } }));
+        return Promise.resolve(respond(200, { catalog: { languages: files } }));
       }
       if (conflict) return Promise.resolve(respond(409, {}));
       submits.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));

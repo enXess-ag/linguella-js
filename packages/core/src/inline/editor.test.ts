@@ -86,7 +86,7 @@ describe('submit', () => {
     expect(submits).toEqual([
       {
         immediate_push: false,
-        drafts: { en: { keys: { hi: 'Hey' }, version: null } },
+        drafts: { en: { messages: { hi: 'Hey' }, version: null } },
       },
     ]);
     expect(editor.store.get().drafts).toEqual({ de: { hi: 'Servus' } });
@@ -122,8 +122,8 @@ describe('submit', () => {
       {
         immediate_push: true,
         drafts: {
-          en: { keys: { hi: 'Hey' }, version: null },
-          de: { keys: { bye: 'Tschüss' }, version: null },
+          en: { messages: { hi: 'Hey' }, version: null },
+          de: { messages: { bye: 'Tschüss' }, version: null },
         },
       },
     ]);
@@ -133,7 +133,7 @@ describe('submit', () => {
 
   it('sends a saved draft whole, with its version and the edits on top', async () => {
     const submits = serve(SAVED, {
-      drafts: { en: { keys: { hi: 'Hey', bye: 'See ya' }, version: 'v1' } },
+      drafts: { en: { messages: { hi: 'Hey', bye: 'See ya' }, version: 'v1' } },
     });
     const editor = await loadedEditor();
     expect(editor.store.get().files?.['en']).toEqual({
@@ -148,14 +148,14 @@ describe('submit', () => {
     expect(submits).toEqual([
       {
         immediate_push: false,
-        drafts: { en: { keys: { hi: 'Hey', bye: 'Ciao' }, version: 'v1' } },
+        drafts: { en: { messages: { hi: 'Hey', bye: 'Ciao' }, version: 'v1' } },
       },
     ]);
   });
 
   it('pushes a saved draft with no edits on top', async () => {
     const submits = serve(SAVED, {
-      drafts: { en: { keys: { hi: 'Hey' }, version: 'v1' } },
+      drafts: { en: { messages: { hi: 'Hey' }, version: 'v1' } },
     });
     const editor = await loadedEditor();
 
@@ -165,7 +165,7 @@ describe('submit', () => {
     expect(submits).toEqual([
       {
         immediate_push: true,
-        drafts: { en: { keys: { hi: 'Hey' }, version: 'v1' } },
+        drafts: { en: { messages: { hi: 'Hey' }, version: 'v1' } },
       },
     ]);
   });

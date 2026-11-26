@@ -139,7 +139,7 @@ export function createEditor(
           .map((locale) => [
             locale,
             {
-              keys: { ...saved[locale]?.keys, ...drafts[locale] },
+              messages: { ...saved[locale]?.messages, ...drafts[locale] },
               version: saved[locale]?.version ?? null,
             },
           ]),

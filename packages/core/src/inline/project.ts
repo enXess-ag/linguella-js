@@ -7,7 +7,7 @@ export type Files = Record<string, Record<string, unknown>>;
 /** Locale → the draft saved at Linguella, not pushed yet. */
 export type SavedDrafts = Record<
   string,
-  { keys: Record<string, unknown>; version: string }
+  { messages: Record<string, unknown>; version: string }
 >;
 
 function uuid(hex: string): string {
@@ -71,31 +71,37 @@ export async function fetchFiles(
   token: string,
 ): Promise<{ files: Files; saved: SavedDrafts }> {
   const project = await request(projectUrl(connection), token);
-  const translations = isRecord(project) ? project['translations'] : null;
-  if (!isRecord(translations) || !isRecord(translations['files'])) {
+  const catalog = isRecord(project) ? project['catalog'] : null;
+  if (!isRecord(catalog) || !isRecord(catalog['languages'])) {
     throw new Error('Unexpected response for the project');
   }
   const files: Files = {};
   const saved: SavedDrafts = {};
-  // Each locale is `{ kind: 'ok', data: { keys, draft } }` or
+  // Each locale is `{ kind: 'ok', data: { messages, draft } }` or
   // `{ kind: 'err', data }`; failed ones are left out.
   // A draft is saved but not pushed yet; it shows as the saved text.
-  for (const [locale, result] of Object.entries(translations['files'])) {
+  for (const [locale, result] of Object.entries(catalog['languages'])) {
     if (
       isRecord(result) &&
       result['kind'] === 'ok' &&
       isRecord(result['data']) &&
-      isRecord(result['data']['keys'])
+      isRecord(result['data']['messages'])
     ) {
       const draft = result['data']['draft'];
       if (
         isRecord(draft) &&
-        isRecord(draft['keys']) &&
+        isRecord(draft['messages']) &&
         typeof draft['version'] === 'string'
       ) {
-        saved[locale] = { keys: draft['keys'], version: draft['version'] };
+        saved[locale] = {
+          messages: draft['messages'],
+          version: draft['version'],
+        };
       }
-      files[locale] = { ...result['data']['keys'], ...saved[locale]?.keys };
+      files[locale] = {
+        ...result['data']['messages'],
+        ...saved[locale]?.messages,
+      };
     }
   }
   return { files, saved };
@@ -110,11 +116,11 @@ export async function submitDrafts(
   token: string,
   drafts: Record<
     string,
-    { keys: Record<string, unknown>; version: string | null }
+    { messages: Record<string, unknown>; version: string | null }
   >,
   push: boolean,
 ): Promise<void> {
-  await request(projectUrl(connection, '/translations'), token, {
+  await request(projectUrl(connection, '/catalog'), token, {
     method: 'POST',
     body: JSON.stringify({ immediate_push: push, drafts }),
   });
