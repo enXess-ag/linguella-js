@@ -92,6 +92,15 @@ export function withLinguella(
         },
         'virtual:linguella/options': fromProject(optionsFile),
       },
+      rules: {
+        ...nextConfig.turbopack?.rules,
+        // Tags Paraglide's messages with their keys, which inline editing reads.
+        // The loader skips other modules; the content check spares it most.
+        '**/messages/*.js': {
+          condition: { all: ['browser', { content: /\.\.\/runtime\.js/u }] },
+          loaders: ['@linguella/core/paraglide-loader'],
+        },
+      },
     },
   };
 }

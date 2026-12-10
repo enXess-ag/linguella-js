@@ -67,6 +67,17 @@ describe('withLinguella', () => {
     );
   });
 
+  it('tags Paraglide messages in the browser and keeps your rules', () => {
+    const config = withLinguella(
+      { turbopack: { rules: { '*.svg': { loaders: ['svgr'] } } } },
+      { inline: true },
+    );
+    expect(config.turbopack?.rules).toMatchObject({
+      '*.svg': { loaders: ['svgr'] },
+      '**/messages/*.js': { loaders: ['@linguella/core/paraglide-loader'] },
+    });
+  });
+
   it('fails on a mistyped connection', () => {
     expect(() =>
       withLinguella(

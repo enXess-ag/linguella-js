@@ -19,6 +19,7 @@ afterEach(() => {
 
 type WebpackConfig = {
   resolve: object;
+  module: { rules: unknown[] };
   plugins: unknown[];
   cache: { name: string };
 };
@@ -28,19 +29,31 @@ type WebpackContext = {
 };
 
 /** Runs the wrapped `webpack` function on a minimal browser config. */
-function browserCache(inline: boolean): unknown {
+function browserConfig(inline: boolean): WebpackConfig {
   const own = {
     webpack: (config: WebpackConfig, _context: WebpackContext) => config,
   };
   return withLinguella(own, { inline }).webpack(
-    { resolve: {}, plugins: [], cache: { name: 'client-production' } },
+    {
+      resolve: {},
+      module: { rules: [] },
+      plugins: [],
+      cache: { name: 'client-production' },
+    },
     { isServer: false, webpack: { NormalModuleReplacementPlugin: vi.fn() } },
-  ).cache;
+  );
 }
 
 it('keeps the webpack caches of plain and inline builds apart', () => {
-  expect(browserCache(false)).toEqual({ name: 'client-production' });
-  expect(browserCache(true)).toEqual({
+  expect(browserConfig(false).cache).toEqual({ name: 'client-production' });
+  expect(browserConfig(true).cache).toEqual({
     name: 'client-production-linguella-inline',
   });
+});
+
+it('tags Paraglide messages only for inline editing', () => {
+  expect(browserConfig(false).module.rules).toEqual([]);
+  const { rules } = browserConfig(true).module;
+  expect(rules).toHaveLength(1);
+  expect(JSON.stringify(rules)).toMatch(/paraglide-loader\.cjs"\]/u);
 });

@@ -5,6 +5,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const paraglideLoader = require('@linguella/core/paraglide-loader');
+
 /** Picks the inline editing build of the `@linguella/*` packages. */
 const CONDITION = 'linguella-inline';
 const OPTIONS = /^virtual:linguella\/options$/u;
@@ -13,6 +15,7 @@ const OPTIONS = /^virtual:linguella\/options$/u;
  * The parts of webpack's config and Next's context this touches.
  * @typedef {{
  *   resolve: { conditionNames?: string[] },
+ *   module: { rules: unknown[] },
  *   plugins: unknown[],
  *   cache?: boolean | { name?: string },
  * }} WebpackConfig
@@ -113,6 +116,11 @@ function withLinguella(nextConfig, { inline = false, connection } = {}) {
           ...(result.resolve.conditionNames ?? ['...']),
           CONDITION,
         ];
+        // Tags Paraglide's messages with their keys, which inline editing reads.
+        result.module.rules.push({
+          test: paraglideLoader.PARAGLIDE_MESSAGE_FILE,
+          use: [require.resolve('@linguella/core/paraglide-loader')],
+        });
         // Webpack reads `virtual:` as a URL scheme, before aliases apply.
         result.plugins.push(
           new context.webpack.NormalModuleReplacementPlugin(
