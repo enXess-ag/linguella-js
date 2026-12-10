@@ -1,4 +1,5 @@
-import type { AnyMessage, LinguellaConfig } from '../types';
+import type { LinguellaConfig } from '../types';
+import { resolveId } from './messages';
 
 /** The parts of Paraglide's generated `runtime.js` the adapter needs. */
 export interface ParaglideRuntime {
@@ -14,29 +15,15 @@ export interface ParaglideRuntime {
 
 /**
  * Returns no `m`: import it from `./paraglide/messages` in components, since
- * Paraglide's tooling only recognizes that import.
+ * Paraglide's tooling only recognizes that import. Inline editing reads each
+ * message's key from the tag the Vite and Next.js integrations add at build time.
  */
-export function paraglide({
-  messages,
-  runtime,
-}: {
-  /** The generated `m`, to read message ids from. */
-  messages: object;
-  runtime: ParaglideRuntime;
-}): { config: LinguellaConfig } {
-  // Not the function names: keys like `checkout.title` compile to
-  // `checkout_title`, and minifiers mangle them. Built on first use, since
-  // only inline editing asks.
-  let ids: Map<unknown, string> | undefined;
-
+export function paraglide({ runtime }: { runtime: ParaglideRuntime }): {
+  config: LinguellaConfig;
+} {
   return {
     config: {
-      resolveId(message: AnyMessage) {
-        ids ??= new Map(
-          Object.entries(messages).map(([key, value]) => [value, key]),
-        );
-        return ids.get(message) ?? '';
-      },
+      resolveId,
       locales: runtime.locales,
       getLocale: runtime.getLocale,
       setLocale: (locale) => runtime.setLocale(locale, { reload: false }),

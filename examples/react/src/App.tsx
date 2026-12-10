@@ -20,7 +20,7 @@ declare module 'i18next' {
 }
 
 const { linguella: paraglideLinguella } = createLinguella(
-  paraglide({ messages: m, runtime: paraglideRuntime }),
+  paraglide({ runtime: paraglideRuntime }),
 );
 
 type AppMessages = {

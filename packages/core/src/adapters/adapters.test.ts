@@ -128,14 +128,13 @@ describe('i18next', () => {
   });
 });
 
-// Shaped like a compiled Paraglide message. Paraglide compiles the key
-// `cart-items` to a function named `cart_items`.
-function cart_items(
-  data: { count: number },
-  options?: { locale?: string },
-): string {
-  return `${options?.locale ?? 'current'}:${data.count}`;
-}
+// Shaped like a compiled Paraglide message, as `@linguella/vite` tags it.
+// Paraglide compiles the key `cart-items` to a function named `cart_items`.
+const cart_items = Object.assign(
+  (data: { count: number }, options?: { locale?: string }): string =>
+    `${options?.locale ?? 'current'}:${data.count}`,
+  { [Symbol.for('linguella.message-id')]: 'cart-items' },
+);
 
 describe('paraglide', () => {
   const runtime = {
@@ -143,12 +142,9 @@ describe('paraglide', () => {
     getLocale: () => 'en',
     setLocale: vi.fn(),
   };
-  const { config } = paraglide({
-    messages: { 'cart-items': cart_items },
-    runtime,
-  });
+  const { config } = paraglide({ runtime });
 
-  it('reads ids from the keys of `m`, not function names', () => {
+  it('reads ids from the tag, not function names', () => {
     expect(config.resolveId(cart_items)).toBe('cart-items');
     expect(config.renderIn?.(cart_items, { count: 2 }, 'de')).toBe('de:2');
   });
@@ -159,9 +155,7 @@ describe('paraglide', () => {
   });
 
   it('returns no `m`, so apps import it from Paraglide', () => {
-    const result = createLinguella(
-      paraglide({ messages: { 'cart-items': cart_items }, runtime }),
-    );
+    const result = createLinguella(paraglide({ runtime }));
     expect(result).not.toHaveProperty('m');
     // @ts-expect-error -- no `m` on the Paraglide result
     void result.m;

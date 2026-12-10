@@ -11,7 +11,9 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "dist"
+    "dist",
+    "src/paraglide-loader.cjs",
+    "src/paraglide-loader.d.cts"
   ],
   "exports": {
     ".": "./src/index.ts",
@@ -20,6 +22,10 @@
     "./adapters/paraglide": "./src/adapters/paraglide.ts",
     "./adapters/i18next": "./src/adapters/i18next.ts",
     "./adapters/formatjs": "./src/adapters/formatjs.ts",
+    "./paraglide-loader": {
+      "types": "./src/paraglide-loader.d.cts",
+      "default": "./src/paraglide-loader.cjs"
+    },
     "./internal": "./src/internal.ts",
     "./package.json": "./package.json"
   },
@@ -55,6 +61,10 @@
       "./adapters/formatjs": {
         "types": "./dist/adapters/formatjs.d.ts",
         "default": "./dist/adapters/formatjs.js"
+      },
+      "./paraglide-loader": {
+        "types": "./src/paraglide-loader.d.cts",
+        "default": "./src/paraglide-loader.cjs"
       },
       "./internal": {
         "types": "./dist/internal.d.ts",
