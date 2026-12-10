@@ -1,4 +1,5 @@
 import { checkConnection, type Connection } from '@linguella/core/config';
+import paraglideLoader from '@linguella/core/paraglide-loader';
 import { defaultClientConditions, type Plugin } from 'vite';
 
 export interface LinguellaOptions {
@@ -43,5 +44,15 @@ export function linguella({
       id === RESOLVED_OPTIONS
         ? `export const connection = ${JSON.stringify(connection ?? null)};`
         : undefined,
+    // Only inline editing reads the keys. The tags are side effects, so plain
+    // builds skip them to keep unused messages tree-shakeable.
+    transform(code, id) {
+      const tagged =
+        inline && paraglideLoader.PARAGLIDE_MESSAGE_FILE.test(id)
+          ? paraglideLoader.tagParaglideMessages(code)
+          : undefined;
+      // Appended lines move no code, so the existing sourcemap still fits.
+      return tagged === undefined ? undefined : { code: tagged, map: null };
+    },
   };
 }
