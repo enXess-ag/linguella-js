@@ -13,7 +13,8 @@ function storeSession(expiresAt: number): void {
     refreshToken: 'refresh',
     expiresAt,
     name: 'Ada',
-    scope: 'catalog:write',
+    scope: 'draft:create',
+    user: 'ada',
   };
   sessionStorage.setItem(storageKey, JSON.stringify(session));
 }
@@ -21,12 +22,15 @@ function storeSession(expiresAt: number): void {
 const respond = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status });
 
+// A JWT whose payload is `{ "sub": "ada" }`; signature and header unchecked.
+const NEW_TOKEN = `x.${btoa(JSON.stringify({ sub: 'ada' }))}.x`;
+
 const tokens = {
-  access_token: 'new',
+  access_token: NEW_TOKEN,
   refresh_token: 'refresh-2',
   expires_in: 3600,
   name: 'Ada',
-  scope: 'catalog:write',
+  scope: 'draft:create',
 };
 
 function stubFetch(implementation: (input: URL) => Promise<Response>) {
@@ -66,10 +70,14 @@ describe('getAccessToken', () => {
       session.getAccessToken(),
     ]);
 
-    expect(results).toEqual(['new', 'new']);
+    expect(results).toEqual([NEW_TOKEN, NEW_TOKEN]);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(session.store.get().session?.refreshToken).toBe('refresh-2');
-    expect(sessionStorage.getItem(storageKey)).toContain('"accessToken":"new"');
+    expect(sessionStorage.getItem(storageKey)).toContain(
+      `"accessToken":"${NEW_TOKEN}"`,
+    );
+    // The user's id, read from the token, tells their drafts apart.
+    expect(sessionStorage.getItem(storageKey)).toContain('"user":"ada"');
   });
 
   it('signs out when the refresh token is rejected', async () => {
@@ -109,7 +117,7 @@ describe('getAccessToken', () => {
 
     // The next call tries again.
     stubFetch(() => Promise.resolve(respond(200, tokens)));
-    expect(await session.getAccessToken()).toBe('new');
+    expect(await session.getAccessToken()).toBe(NEW_TOKEN);
   });
 
   it('stays signed out when signing out during a refresh', async () => {
@@ -129,5 +137,16 @@ describe('getAccessToken', () => {
 
     expect(await token).toBeNull();
     expect(session.store.get().session).toBeNull();
+  });
+
+  it('rejects tokens that name no user, keeping the session', async () => {
+    stubFetch(() =>
+      Promise.resolve(respond(200, { ...tokens, access_token: 'opaque' })),
+    );
+    storeSession(Date.now() - HOUR);
+    const session = createSession(connection);
+
+    await expect(session.getAccessToken()).rejects.toThrow(/unexpected/iu);
+    expect(session.store.get().session?.accessToken).toBe('old');
   });
 });

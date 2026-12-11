@@ -9,6 +9,8 @@ export interface Session {
   expiresAt: number;
   name: string;
   scope: string;
+  /** The signed-in user's id, which tells their drafts from other people's. */
+  user: string;
 }
 
 type CallbackMessage = {
@@ -18,7 +20,7 @@ type CallbackMessage = {
   error: string | null;
 };
 
-const SCOPE = 'catalog:write provider:push';
+const SCOPE = 'draft:create draft:push:self';
 const POPUP_NAME = 'linguella-login';
 
 function base64Url(bytes: Uint8Array): string {
@@ -62,8 +64,13 @@ async function requestTokens(
         : response.status;
     throw new RequestError(response.status, `Token request failed: ${reason}`);
   }
+  const user =
+    isRecord(json) && typeof json['access_token'] === 'string'
+      ? userOf(json['access_token'])
+      : null;
   if (
     !isRecord(json) ||
+    user === null ||
     typeof json['access_token'] !== 'string' ||
     typeof json['refresh_token'] !== 'string' ||
     typeof json['expires_in'] !== 'number' ||
@@ -78,7 +85,23 @@ async function requestTokens(
     expiresAt: Date.now() + json['expires_in'] * 1000,
     name: json['name'],
     scope: json['scope'],
+    user,
   };
+}
+
+/** The `sub` of a JWT access token; the token response has no user id of its own. */
+function userOf(accessToken: string): string | null {
+  try {
+    const payload = accessToken.split('.')[1] ?? '';
+    const claims: unknown = JSON.parse(
+      atob(payload.replaceAll('-', '+').replaceAll('_', '/')),
+    );
+    return isRecord(claims) && typeof claims['sub'] === 'string'
+      ? claims['sub']
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export function refreshSession(

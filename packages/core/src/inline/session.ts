@@ -36,7 +36,8 @@ function isSession(value: unknown): value is Session {
     typeof value['refreshToken'] === 'string' &&
     typeof value['expiresAt'] === 'number' &&
     typeof value['name'] === 'string' &&
-    typeof value['scope'] === 'string'
+    typeof value['scope'] === 'string' &&
+    typeof value['user'] === 'string'
   );
 }
 
