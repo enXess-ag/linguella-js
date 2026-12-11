@@ -1,14 +1,17 @@
 import type { Connection } from '../config';
 import { isRecord } from '../guards';
 
-/** Locale → key → saved value, with the saved draft's keys applied. */
+/** Locale → key → saved value, with the user's pending drafts applied. */
 export type Files = Record<string, Record<string, unknown>>;
 
-/** Locale → the draft saved at Linguella, not pushed yet. */
-export type SavedDrafts = Record<
-  string,
-  { messages: Record<string, unknown>; version: string }
->;
+/** Locale → key → value: the changes a draft makes. */
+export type Changes = Record<string, Record<string, unknown>>;
+
+/** One of the user's drafts, saved at Linguella but not pushed yet. */
+export interface PendingDraft {
+  id: string;
+  locales: string[];
+}
 
 function uuid(hex: string): string {
   return [
@@ -66,20 +69,44 @@ async function request(
   return response.json();
 }
 
+function isDraft(value: unknown): value is {
+  id: string;
+  creator: string;
+  created_at: string;
+  changes: Changes;
+} {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['creator'] === 'string' &&
+    typeof value['created_at'] === 'string' &&
+    isRecord(value['changes']) &&
+    Object.values(value['changes']).every((changes) => isRecord(changes))
+  );
+}
+
+/**
+ * The project's texts, with the user's own pending drafts applied, oldest
+ * first. Other people's drafts wait for review, so they don't show.
+ */
 export async function fetchFiles(
   connection: Connection,
   token: string,
-): Promise<{ files: Files; saved: SavedDrafts }> {
+  user: string,
+): Promise<{ files: Files; pending: PendingDraft[] }> {
   const project = await request(projectUrl(connection), token);
   const catalog = isRecord(project) ? project['catalog'] : null;
-  if (!isRecord(catalog) || !isRecord(catalog['languages'])) {
+  const drafts = isRecord(project) ? project['drafts'] : null;
+  if (
+    !isRecord(catalog) ||
+    !isRecord(catalog['languages']) ||
+    !Array.isArray(drafts)
+  ) {
     throw new Error('Unexpected response for the project');
   }
   const files: Files = {};
-  const saved: SavedDrafts = {};
-  // Each locale is `{ kind: 'ok', data: { messages, draft } }` or
+  // Each locale is `{ kind: 'ok', data: { messages } }` or
   // `{ kind: 'err', data }`; failed ones are left out.
-  // A draft is saved but not pushed yet; it shows as the saved text.
   for (const [locale, result] of Object.entries(catalog['languages'])) {
     if (
       isRecord(result) &&
@@ -87,41 +114,48 @@ export async function fetchFiles(
       isRecord(result['data']) &&
       isRecord(result['data']['messages'])
     ) {
-      const draft = result['data']['draft'];
-      if (
-        isRecord(draft) &&
-        isRecord(draft['messages']) &&
-        typeof draft['version'] === 'string'
-      ) {
-        saved[locale] = {
-          messages: draft['messages'],
-          version: draft['version'],
-        };
-      }
-      files[locale] = {
-        ...result['data']['messages'],
-        ...saved[locale]?.messages,
-      };
+      files[locale] = { ...result['data']['messages'] };
     }
   }
-  return { files, saved };
+  const own = drafts
+    .filter((draft) => isDraft(draft))
+    .filter((draft) => draft.creator === user)
+    .toSorted((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  for (const draft of own) {
+    for (const [locale, changes] of Object.entries(draft.changes)) {
+      const file = files[locale];
+      if (file) Object.assign(file, changes);
+    }
+  }
+  return {
+    files,
+    pending: own.map(({ id, changes }) => ({
+      id,
+      locales: Object.keys(changes),
+    })),
+  };
 }
 
-/**
- * Saves whole drafts, each with the version of the saved draft it replaces
- * (`null` for none), so one saved in the meantime is a 409 instead of lost.
- */
-export async function submitDrafts(
+/** Saves the changes as a new draft. */
+export async function createDraft(
   connection: Connection,
   token: string,
-  drafts: Record<
-    string,
-    { messages: Record<string, unknown>; version: string | null }
-  >,
-  push: boolean,
+  changes: Changes,
 ): Promise<void> {
-  await request(projectUrl(connection, '/catalog'), token, {
+  await request(projectUrl(connection, '/drafts'), token, {
     method: 'POST',
-    body: JSON.stringify({ immediate_push: push, drafts }),
+    body: JSON.stringify({ immediate_push: false, changes }),
+  });
+}
+
+/** Pushes the drafts to the provider, together as one change. */
+export async function pushDrafts(
+  connection: Connection,
+  token: string,
+  ids: string[],
+): Promise<void> {
+  await request(projectUrl(connection, '/:push'), token, {
+    method: 'POST',
+    body: JSON.stringify({ drafts: ids }),
   });
 }

@@ -3,11 +3,11 @@ import { isRecord, toError } from '../guards';
 import { readStored, writeStored } from '../storage';
 import { createStore, type Store } from '../store';
 import {
+  createDraft,
   fetchFiles,
-  RequestError,
-  submitDrafts,
+  pushDrafts,
   type Files,
-  type SavedDrafts,
+  type PendingDraft,
 } from './project';
 import type { SessionApi } from './session';
 
@@ -23,7 +23,8 @@ interface Selection {
 export interface EditorState {
   editing: boolean;
   files: Files | null;
-  saved: SavedDrafts;
+  /** The user's drafts saved at Linguella, not pushed yet. */
+  pending: PendingDraft[];
   loadError: Error | null;
   selected: Selection | null;
   drafts: Drafts;
@@ -44,7 +45,7 @@ export interface EditorApi {
   /** Drops the key's drafts, in one locale or all. */
   revert: (key: string, locale?: string) => void;
   discard: () => void;
-  /** Saves the drafts; `push` also pushes them to the provider right away. */
+  /** Saves the drafts; `push` then pushes all of the user's saved drafts. */
   submit: (push: boolean) => void;
 }
 
@@ -76,7 +77,7 @@ export function createEditor(
   const store = createStore<EditorState>({
     editing: false,
     files: null,
-    saved: {},
+    pending: [],
     loadError: null,
     selected: null,
     drafts: readStored('sessionStorage', storageKey, NO_DRAFTS, isDrafts),
@@ -96,11 +97,14 @@ export function createEditor(
     );
   };
 
+  const fetchOwn = (token: string) =>
+    fetchFiles(connection, token, session.store.get().session?.user ?? '');
+
   const load = async () => {
     try {
       const token = await session.getAccessToken();
       if (token !== null)
-        update({ ...(await fetchFiles(connection, token)), loadError: null });
+        update({ ...(await fetchOwn(token)), loadError: null });
     } catch (error) {
       update({ loadError: toError(error) });
     }
@@ -123,66 +127,58 @@ export function createEditor(
   };
 
   const submit = async (push: boolean) => {
-    const { files, saved, drafts, submitting } = store.get();
+    const { files, drafts, submitting } = store.get();
     if (files === null || submitting) return;
     // Before any await, so a second click can't submit again.
     update({ submitting: true, submitError: null, submitted: false });
-    let token: string | null = null;
+    let saved = false;
     try {
-      token = await session.getAccessToken();
+      const token = await session.getAccessToken();
       if (token === null) return;
-      // Every draft in one submit, so a push is one pull request. Drafts for
-      // a locale whose file didn't load can't be checked, so they stay.
-      const sent = Object.fromEntries(
-        Object.keys(files)
-          .filter((locale) => locale in saved || locale in drafts)
-          .map((locale) => [
-            locale,
-            {
-              messages: { ...saved[locale]?.messages, ...drafts[locale] },
-              version: saved[locale]?.version ?? null,
-            },
-          ]),
-      );
-      await submitDrafts(connection, token, sent, push);
-      const merged = Object.fromEntries(
-        Object.entries(files).map(([locale, keys]) => [
-          locale,
-          { ...keys, ...drafts[locale] },
-        ]),
-      );
-      update({ files: merged, submitted: true });
-      setDrafts((current) =>
-        Object.fromEntries(
-          Object.entries(current).filter(
-            ([locale]) => !Object.hasOwn(merged, locale),
-          ),
+      // Drafts for a locale whose file didn't load can't be checked, so they stay.
+      const changes = Object.fromEntries(
+        Object.entries(drafts).filter(([locale]) =>
+          Object.hasOwn(files, locale),
         ),
       );
-      // With what others changed. If this fails, `merged` is what was saved.
-      update(await fetchFiles(connection, token));
-    } catch (error) {
-      // Submitted; only the reload after it failed.
-      if (store.get().submitted) return;
-      if (token === null) {
-        update({ submitError: toError(error) });
-        return;
-      }
-      // Someone else saved first, or a failed push already saved the drafts
-      // at a new version; load that and keep the drafts on top.
-      const conflict = error instanceof RequestError && error.status === 409;
-      try {
+      if (Object.keys(changes).length > 0) {
+        await createDraft(connection, token, changes);
+        saved = true;
         update({
-          ...(await fetchFiles(connection, token)),
-          submitError: conflict
-            ? new Error(
-                'Someone else saved in the meantime. Their changes are loaded now. Check your edits and save again.',
-              )
-            : toError(error),
+          files: Object.fromEntries(
+            Object.entries(files).map(([locale, keys]) => [
+              locale,
+              { ...keys, ...changes[locale] },
+            ]),
+          ),
+          submitted: true,
         });
-      } catch (reloadError) {
-        update({ submitError: toError(conflict ? reloadError : error) });
+        setDrafts((current) =>
+          Object.fromEntries(
+            Object.entries(current).filter(
+              ([locale]) => !Object.hasOwn(changes, locale),
+            ),
+          ),
+        );
       }
+      // Saved first and pushed separately, so a failed push can't save the
+      // draft twice. The push takes all of the user's drafts as one change.
+      let loaded = await fetchOwn(token);
+      if (push && loaded.pending.length > 0) {
+        await pushDrafts(
+          connection,
+          token,
+          loaded.pending.map(({ id }) => id),
+        );
+        loaded = await fetchOwn(token);
+      }
+      update({ ...loaded, submitted: true });
+    } catch (error) {
+      // Saved; only the reload after it failed, and `files` already has the edits.
+      if (saved && !push) return;
+      update({ submitError: toError(error) });
+      // The draft is saved even if the push failed; show it as pending.
+      if (saved) void load();
     } finally {
       update({ submitting: false });
     }

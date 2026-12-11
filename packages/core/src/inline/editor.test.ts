@@ -10,6 +10,9 @@ import {
   serve,
   session,
   settled,
+  USER,
+  type Keys,
+  type ServedDraft,
 } from './editor.fixtures';
 import { createInlineLinguella } from './runtime';
 
@@ -52,9 +55,22 @@ describe('drafts', () => {
   });
 });
 
+/** A draft as the API lists it, created `minute` minutes into 2025. */
+const draft = (
+  id: string,
+  creator: string,
+  minute: number,
+  changes: Keys,
+): ServedDraft => ({
+  id,
+  creator,
+  created_at: new Date(Date.UTC(2025, 0, 1, 0, minute)).toISOString(),
+  changes,
+});
+
 describe('submit', () => {
   it('submits once when clicked twice while the token refreshes', async () => {
-    const submits = serve(SAVED);
+    const sent = serve(SAVED);
     const editor = await loadedEditor(
       fakeSession(
         () =>
@@ -69,7 +85,36 @@ describe('submit', () => {
     editor.submit(false);
     await settled(editor);
 
-    expect(submits).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('saves only the edits as one draft, then clears them', async () => {
+    const sent = serve(SAVED);
+    const editor = await loadedEditor();
+    editor.setDraft('en', 'hi', 'Hey');
+    editor.setDraft('de', 'bye', 'Tschüss');
+
+    editor.submit(false);
+    await settled(editor);
+
+    expect(sent).toEqual([
+      {
+        path: 'drafts',
+        body: {
+          immediate_push: false,
+          changes: { en: { hi: 'Hey' }, de: { bye: 'Tschüss' } },
+        },
+      },
+    ]);
+    expect(editor.store.get()).toMatchObject({
+      drafts: {},
+      submitted: true,
+      files: {
+        en: { hi: 'Hey', bye: 'Bye' },
+        de: { hi: 'Hallo', bye: 'Tschüss' },
+      },
+      pending: [{ id: 'new-1', locales: ['en', 'de'] }],
+    });
   });
 
   it("keeps drafts for a locale whose file didn't load", async () => {
@@ -77,30 +122,27 @@ describe('submit', () => {
       `linguella:drafts:${connection.clientId}`,
       JSON.stringify({ en: { hi: 'Hey' }, de: { hi: 'Servus' } }),
     );
-    const submits = serve(SAVED, { broken: ['de'] });
+    const sent = serve(SAVED, { broken: ['de'] });
     const editor = await loadedEditor();
 
     editor.submit(false);
     await settled(editor);
 
-    expect(submits).toEqual([
-      {
-        immediate_push: false,
-        drafts: { en: { messages: { hi: 'Hey' }, version: null } },
-      },
+    expect(sent.map(({ body }) => body)).toEqual([
+      { immediate_push: false, changes: { en: { hi: 'Hey' } } },
     ]);
     expect(editor.store.get().drafts).toEqual({ de: { hi: 'Servus' } });
   });
 
   it('counts as submitted when only the reload after it fails', async () => {
-    const submits = serve(SAVED, { reloadFails: true });
+    const sent = serve(SAVED, { reloadFails: true });
     const editor = await loadedEditor();
     editor.setDraft('en', 'hi', 'Hey');
 
     editor.submit(false);
     await settled(editor);
 
-    expect(submits).toHaveLength(1);
+    expect(sent).toHaveLength(1);
     expect(editor.store.get()).toMatchObject({
       submitted: true,
       submitError: null,
@@ -109,81 +151,85 @@ describe('submit', () => {
     });
   });
 
-  it('sends every file with the drafts merged in, then clears them', async () => {
-    const submits = serve(SAVED);
+  it("shows the user's own saved drafts, oldest first, but not other people's", async () => {
+    serve(SAVED, {
+      drafts: [
+        draft('later', USER, 2, { en: { hi: 'Hey there' } }),
+        draft('earlier', USER, 1, { en: { hi: 'Hey', bye: 'See ya' } }),
+        draft('theirs', 'grace', 3, {
+          en: { bye: 'Ciao' },
+          de: { hi: 'Moin' },
+        }),
+      ],
+    });
+    const editor = await loadedEditor();
+
+    expect(editor.store.get()).toMatchObject({
+      files: { en: { hi: 'Hey there', bye: 'See ya' }, de: { hi: 'Hallo' } },
+      pending: [
+        { id: 'earlier', locales: ['en'] },
+        { id: 'later', locales: ['en'] },
+      ],
+    });
+  });
+
+  it("saves, then pushes all of the user's drafts as one change", async () => {
+    const sent = serve(SAVED, {
+      drafts: [
+        draft('mine', USER, 1, { de: { hi: 'Servus' } }),
+        draft('theirs', 'grace', 2, { en: { bye: 'Ciao' } }),
+      ],
+    });
     const editor = await loadedEditor();
     editor.setDraft('en', 'hi', 'Hey');
-    editor.setDraft('de', 'bye', 'Tschüss');
 
     editor.submit(true);
     await settled(editor);
 
-    expect(submits).toEqual([
+    expect(sent).toEqual([
       {
-        immediate_push: true,
-        drafts: {
-          en: { messages: { hi: 'Hey' }, version: null },
-          de: { messages: { bye: 'Tschüss' }, version: null },
-        },
+        path: 'drafts',
+        body: { immediate_push: false, changes: { en: { hi: 'Hey' } } },
       },
+      { path: ':push', body: { drafts: ['mine', 'new-1'] } },
     ]);
-    expect(editor.store.get().drafts).toEqual({});
-    expect(editor.store.get().submitted).toBe(true);
+    expect(editor.store.get()).toMatchObject({
+      pending: [],
+      submitError: null,
+    });
   });
 
-  it('sends a saved draft whole, with its version and the edits on top', async () => {
-    const submits = serve(SAVED, {
-      drafts: { en: { messages: { hi: 'Hey', bye: 'See ya' }, version: 'v1' } },
-    });
-    const editor = await loadedEditor();
-    expect(editor.store.get().files?.['en']).toEqual({
-      hi: 'Hey',
-      bye: 'See ya',
-    });
-    editor.setDraft('en', 'bye', 'Ciao');
-
-    editor.submit(false);
-    await settled(editor);
-
-    expect(submits).toEqual([
-      {
-        immediate_push: false,
-        drafts: { en: { messages: { hi: 'Hey', bye: 'Ciao' }, version: 'v1' } },
-      },
-    ]);
-  });
-
-  it('pushes a saved draft with no edits on top', async () => {
-    const submits = serve(SAVED, {
-      drafts: { en: { messages: { hi: 'Hey' }, version: 'v1' } },
+  it('pushes saved drafts with no edits on top', async () => {
+    const sent = serve(SAVED, {
+      drafts: [draft('mine', USER, 1, { en: { hi: 'Hey' } })],
     });
     const editor = await loadedEditor();
 
     editor.submit(true);
     await settled(editor);
 
-    expect(submits).toEqual([
-      {
-        immediate_push: true,
-        drafts: { en: { messages: { hi: 'Hey' }, version: 'v1' } },
-      },
-    ]);
+    expect(sent).toEqual([{ path: ':push', body: { drafts: ['mine'] } }]);
   });
 
-  it('keeps the drafts when someone else submitted first', async () => {
-    serve(SAVED, { conflict: true });
+  it('keeps the saved draft pending when the push fails', async () => {
+    serve(SAVED, { pushFails: true });
     const editor = await loadedEditor();
     editor.setDraft('en', 'hi', 'Hey');
 
-    editor.submit(false);
+    editor.submit(true);
     await settled(editor);
+    await vi.waitFor(() =>
+      expect(editor.store.get().pending).toEqual([
+        { id: 'new-1', locales: ['en'] },
+      ]),
+    );
 
-    expect(editor.store.get().submitError?.message).toMatch(/someone else/iu);
-    expect(editor.store.get().drafts).toEqual({ en: { hi: 'Hey' } });
+    expect(editor.store.get()).toMatchObject({ submitted: true, drafts: {} });
+    expect(editor.store.get().submitError).toBeInstanceOf(Error);
   });
 
   it('reports a failing token refresh instead of submitting', async () => {
-    const submits = serve(SAVED);
+    const sent = serve(SAVED);
     let fail = false;
     const editor = await loadedEditor(
       fakeSession(() =>
@@ -197,7 +243,7 @@ describe('submit', () => {
     await settled(editor);
 
     expect(editor.store.get().submitError?.message).toBe('offline');
-    expect(submits).toEqual([]);
+    expect(sent).toEqual([]);
     expect(editor.store.get().drafts).toEqual({ en: { hi: 'Hey' } });
   });
 });
