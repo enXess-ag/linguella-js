@@ -25,5 +25,5 @@ export const ALT_CLICK = /Mac|iPhone|iPad/u.test(navigator.platform)
   : 'Alt+click';
 
 export const canPush = (snapshot: InlineSnapshot): boolean =>
-  snapshot.session?.session?.scope.split(' ').includes('provider:push') ??
+  snapshot.session?.session?.scope.split(' ').includes('draft:push:self') ??
   false;

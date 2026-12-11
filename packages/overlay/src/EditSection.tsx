@@ -44,8 +44,10 @@ export function EditSection(): VNode | null {
     }
   }
   const count = changeCount(editor.drafts);
-  // Locales with a draft saved at Linguella but not pushed yet.
-  const pending = Object.keys(editor.saved);
+  // Locales of the user's drafts saved at Linguella but not pushed yet.
+  const pending = [
+    ...new Set(editor.pending.flatMap(({ locales }) => locales)),
+  ];
 
   return (
     <>
@@ -84,7 +86,7 @@ export function EditSection(): VNode | null {
           {pending.length > 0 ? (
             <div className="row">
               <span className="muted">
-                Saved draft not pushed yet ({pending.join(', ')}).
+                Saved, not pushed yet ({pending.join(', ')}).
               </span>
               {changes.size === 0 && canPush(snapshot) ? (
                 <button
