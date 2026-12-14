@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { custom } from '../adapters/custom';
 import { createEditor } from './editor';
 import {
+  asSent,
   connection,
   fakeSession,
   loadedEditor,
@@ -65,7 +66,7 @@ const draft = (
   id,
   creator,
   created_at: new Date(Date.UTC(2025, 0, 1, 0, minute)).toISOString(),
-  changes,
+  changes: asSent(changes),
 });
 
 describe('submit', () => {
@@ -102,7 +103,7 @@ describe('submit', () => {
         path: 'drafts',
         body: {
           immediate_push: false,
-          changes: { en: { hi: 'Hey' }, de: { bye: 'Tschüss' } },
+          changes: asSent({ en: { hi: 'Hey' }, de: { bye: 'Tschüss' } }),
         },
       },
     ]);
@@ -129,7 +130,7 @@ describe('submit', () => {
     await settled(editor);
 
     expect(sent.map(({ body }) => body)).toEqual([
-      { immediate_push: false, changes: { en: { hi: 'Hey' } } },
+      { immediate_push: false, changes: asSent({ en: { hi: 'Hey' } }) },
     ]);
     expect(editor.store.get().drafts).toEqual({ de: { hi: 'Servus' } });
   });
@@ -189,7 +190,7 @@ describe('submit', () => {
     expect(sent).toEqual([
       {
         path: 'drafts',
-        body: { immediate_push: false, changes: { en: { hi: 'Hey' } } },
+        body: { immediate_push: false, changes: asSent({ en: { hi: 'Hey' } }) },
       },
       { path: ':push', body: { drafts: ['mine', 'new-1'] } },
     ]);

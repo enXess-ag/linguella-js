@@ -27,8 +27,20 @@ export interface ServedDraft {
   id: string;
   creator: string;
   created_at: string;
-  changes: Keys;
+  changes: Record<
+    string,
+    { messages: Record<string, string>; metadata: Record<string, unknown> }
+  >;
 }
+
+/** Changes as the API takes and lists them: messages with empty metadata. */
+export const asSent = (changes: Keys): ServedDraft['changes'] =>
+  Object.fromEntries(
+    Object.entries(changes).map(([locale, messages]) => [
+      locale,
+      { messages, metadata: {} },
+    ]),
+  );
 
 const respond = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status });
@@ -106,8 +118,8 @@ export function serve(
           created_at: new Date(
             Date.UTC(2026, 0, 1, 0, sent.length),
           ).toISOString(),
-          // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion -- what the editor sent, in the shape the tests gave it
-          changes: body['changes'] as Keys,
+          // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion -- what the editor sent, in the shape the API lists it
+          changes: body['changes'] as ServedDraft['changes'],
         });
       }
       return Promise.resolve(respond(201, { reference: null }));

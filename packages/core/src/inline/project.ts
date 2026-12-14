@@ -73,7 +73,7 @@ function isDraft(value: unknown): value is {
   id: string;
   creator: string;
   created_at: string;
-  changes: Changes;
+  changes: Record<string, { messages: Record<string, unknown> }>;
 } {
   return (
     isRecord(value) &&
@@ -81,7 +81,10 @@ function isDraft(value: unknown): value is {
     typeof value['creator'] === 'string' &&
     typeof value['created_at'] === 'string' &&
     isRecord(value['changes']) &&
-    Object.values(value['changes']).every((changes) => isRecord(changes))
+    Object.values(value['changes']).every(
+      (translations) =>
+        isRecord(translations) && isRecord(translations['messages']),
+    )
   );
 }
 
@@ -122,9 +125,9 @@ export async function fetchFiles(
     .filter((draft) => draft.creator === user)
     .toSorted((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   for (const draft of own) {
-    for (const [locale, changes] of Object.entries(draft.changes)) {
+    for (const [locale, { messages }] of Object.entries(draft.changes)) {
       const file = files[locale];
-      if (file) Object.assign(file, changes);
+      if (file) Object.assign(file, messages);
     }
   }
   return {
@@ -144,7 +147,16 @@ export async function createDraft(
 ): Promise<void> {
   await request(projectUrl(connection, '/drafts'), token, {
     method: 'POST',
-    body: JSON.stringify({ immediate_push: false, changes }),
+    body: JSON.stringify({
+      immediate_push: false,
+      // Empty metadata: the edits leave the files' metadata as it is.
+      changes: Object.fromEntries(
+        Object.entries(changes).map(([locale, messages]) => [
+          locale,
+          { messages, metadata: {} },
+        ]),
+      ),
+    }),
   });
 }
 
