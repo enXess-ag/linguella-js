@@ -1,5 +1,13 @@
 # @linguella/overlay
 
+## 0.4.0
+
+### Patch Changes
+
+- [`189e732`](https://github.com/enXess-ag/linguella-js/commit/189e73262c5d197f88e71fe7ea9a9aa25c72e3fb) Thanks [@Benhatsdrauf](https://github.com/Benhatsdrauf)! - Inline editing works with Linguella's drafts again: it asks for the `draft:create` and `draft:push:self` scopes, saves edits as a new draft, and pushes all of your saved drafts as one change. The page shows your own saved drafts on top of the project's texts; other people's appear once they're pushed. Sign in again after updating.
+- Updated dependencies [[`777c3cb`](https://github.com/enXess-ag/linguella-js/commit/777c3cb098937f0c26501fb66910375271235c0b), [`189e732`](https://github.com/enXess-ag/linguella-js/commit/189e73262c5d197f88e71fe7ea9a9aa25c72e3fb), [`0ef660e`](https://github.com/enXess-ag/linguella-js/commit/0ef660e46131523a7f9a2179fad34e45e591229f)]:
+  - @linguella/core@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
