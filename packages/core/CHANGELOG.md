@@ -1,5 +1,17 @@
 # @linguella/core
 
+## 0.4.0
+
+### Minor Changes
+
+- [`0ef660e`](https://github.com/enXess-ag/linguella-js/commit/0ef660e46131523a7f9a2179fad34e45e591229f) Thanks [@Benhatsdrauf](https://github.com/Benhatsdrauf)! - `paraglide()` no longer takes `messages`: pass only `runtime`. Handing over all of `m` kept every message in the bundle and turned off Paraglide's unused-message check. With `inline`, the Vite and Next.js integrations now tag Paraglide's messages with their keys instead.
+
+### Patch Changes
+
+- [`777c3cb`](https://github.com/enXess-ag/linguella-js/commit/777c3cb098937f0c26501fb66910375271235c0b) Thanks [@thekatze](https://github.com/thekatze)! - Inline editing talks to the renamed catalog API: the project's `catalog`, drafts submitted to `/catalog` as `messages`, and the `catalog:write` scope.
+
+- [`189e732`](https://github.com/enXess-ag/linguella-js/commit/189e73262c5d197f88e71fe7ea9a9aa25c72e3fb) Thanks [@Benhatsdrauf](https://github.com/Benhatsdrauf)! - Inline editing works with Linguella's drafts again: it asks for the `draft:create` and `draft:push:self` scopes, saves edits as a new draft, and pushes all of your saved drafts as one change. The page shows your own saved drafts on top of the project's texts; other people's appear once they're pushed. Sign in again after updating.
+
 ## 0.3.0
 
 ### Minor Changes

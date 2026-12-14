@@ -1,5 +1,13 @@
 # @linguella/react
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [[`777c3cb`](https://github.com/enXess-ag/linguella-js/commit/777c3cb098937f0c26501fb66910375271235c0b), [`189e732`](https://github.com/enXess-ag/linguella-js/commit/189e73262c5d197f88e71fe7ea9a9aa25c72e3fb), [`0ef660e`](https://github.com/enXess-ag/linguella-js/commit/0ef660e46131523a7f9a2179fad34e45e591229f)]:
+  - @linguella/core@0.4.0
+  - @linguella/overlay@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes
