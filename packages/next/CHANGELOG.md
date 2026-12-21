@@ -1,5 +1,13 @@
 # @linguella/next
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @linguella/react@0.4.1
+  - @linguella/core@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes
