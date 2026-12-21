@@ -21,11 +21,19 @@ export function mountOverlay(runtime: InlineRuntime): () => void {
   const host = document.createElement('div');
   host.setAttribute(HOST_ATTRIBUTE, '');
   const root = host.attachShadow({ mode: 'open' });
-  const documentStyle = document.createElement('style');
-  documentStyle.textContent = documentCss;
 
-  document.head.append(documentStyle);
+  // Constructed sheets aren't inline styles, so pages with a strict CSP style-src still style the overlay.
+  const documentSheet = new CSSStyleSheet();
+  documentSheet.replaceSync(documentCss);
+
+  const shadowSheet = new CSSStyleSheet();
+  shadowSheet.replaceSync(css);
+
+  root.adoptedStyleSheets = [shadowSheet];
+
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, documentSheet];
   document.body.append(host);
+
   // `window.opener` is typed `any`. In the sign-in popup, the panel would
   // cover the consent page.
   const opener: unknown = window.opener;
@@ -35,7 +43,9 @@ export function mountOverlay(runtime: InlineRuntime): () => void {
   return () => {
     render(null, root);
     host.remove();
-    documentStyle.remove();
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+      (sheet) => sheet !== documentSheet,
+    );
   };
 }
 
@@ -72,7 +82,6 @@ function Overlay({
 
   return (
     <OverlayContext.Provider value={value}>
-      <style>{css}</style>
       {panel ? <Panel /> : null}
       <EditCard />
       <Hover />
