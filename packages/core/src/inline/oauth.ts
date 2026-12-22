@@ -13,6 +13,8 @@ export interface Session {
   user: string;
 }
 
+type AckMessage = { type: 'linguella:oauth-ack'; state: string };
+
 type CallbackMessage = {
   type: 'linguella:oauth-callback';
   state: string;
@@ -22,6 +24,7 @@ type CallbackMessage = {
 
 const SCOPE = 'draft:create draft:push:self';
 const POPUP_NAME = 'linguella-login';
+const CHANNEL_NAME = 'linguella:oauth';
 
 function base64Url(bytes: Uint8Array): string {
   return btoa(String.fromCodePoint(...bytes))
@@ -115,39 +118,40 @@ export function refreshSession(
   });
 }
 
-function waitForCallback(popup: Window, state: string): Promise<string> {
+function waitForCallback(state: string, signal: AbortSignal): Promise<string> {
   return new Promise<string>((resolve, reject) => {
-    const onMessage = (event: MessageEvent<unknown>): void => {
+    signal.throwIfAborted();
+    // NOTE: Uses `BroadcastChannel` instead of `window.opener`:
+    // COOP on the sign-in or redirect page moves the popup to another browsing
+    // context group, cutting the `window.opener` link.
+    const channel = new BroadcastChannel(CHANNEL_NAME);
+    channel.addEventListener('message', (event: MessageEvent<unknown>) => {
       const { data } = event;
-      if (
-        event.source !== popup ||
-        event.origin !== window.location.origin ||
-        !isCallbackMessage(data) ||
-        data.state !== state
-      ) {
-        return;
-      }
-      cleanup();
+      if (!isCallbackMessage(data) || data.state !== state) return;
+      const ack: AckMessage = { type: 'linguella:oauth-ack', state };
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel is same-origin and has no target origin
+      channel.postMessage(ack);
+      channel.close();
       if (data.code === null) {
         reject(new Error(`Sign-in failed: ${data.error ?? 'unknown error'}`));
       } else {
         resolve(data.code);
       }
-    };
-    const closedPoll = window.setInterval(() => {
-      if (!popup.closed) return;
-      cleanup();
-      reject(new Error('Sign-in window was closed'));
-    }, 500);
-    const cleanup = () => {
-      window.removeEventListener('message', onMessage);
-      window.clearInterval(closedPoll);
-    };
-    window.addEventListener('message', onMessage);
+    });
+    signal.addEventListener('abort', () => {
+      channel.close();
+      reject(new Error('Sign-in was restarted'));
+    });
   });
 }
 
-export async function login(connection: Connection): Promise<Session> {
+/**
+ * Waits until the popup lands on the redirect uri, however long the user takes.
+ */
+export async function login(
+  connection: Connection,
+  signal: AbortSignal,
+): Promise<Session> {
   // Before any await, or browsers block it.
   const popup = window.open('', POPUP_NAME, 'popup,width=520,height=720');
   if (!popup) throw new Error('Sign-in window was blocked');
@@ -167,7 +171,7 @@ export async function login(connection: Connection): Promise<Session> {
     }).toString();
     popup.location.href = authorize.href;
 
-    const code = await waitForCallback(popup, state);
+    const code = await waitForCallback(state, signal);
     return await requestTokens(connection.url, {
       grant_type: 'authorization_code',
       code,
@@ -176,7 +180,7 @@ export async function login(connection: Connection): Promise<Session> {
       code_verifier: verifier,
     });
   } finally {
-    popup.close();
+    if (!signal.aborted) popup.close();
   }
 }
 
@@ -190,40 +194,50 @@ function isCallbackMessage(value: unknown): value is CallbackMessage {
   );
 }
 
-function isMessageTarget(value: unknown): value is Pick<Window, 'postMessage'> {
-  return isRecord(value) && typeof value['postMessage'] === 'function';
+function isAckMessage(value: unknown, state: string): boolean {
+  return (
+    isRecord(value) &&
+    value['type'] === 'linguella:oauth-ack' &&
+    value['state'] === state
+  );
 }
 
 // Read at import, before the app's router rewrites the url.
 const landing =
   typeof window === 'undefined' ? null : new URL(window.location.href);
 
-/** In the sign-in popup: hands the result to the opener. */
-export function completeLoginInPopup(): boolean {
-  // `window.opener` is typed `any`; a cross-window `instanceof` would fail.
-  const opener: unknown = window.opener;
+function callbackParams(): CallbackMessage | null {
   const params = landing?.searchParams;
   const state = params?.get('state') ?? null;
   const code = params?.get('code') ?? null;
   const error = params?.get('error') ?? null;
-  if (
-    !isMessageTarget(opener) ||
-    // `redirectUri()`; other popups with `code` and `state` are the app's own.
-    landing?.pathname !== '/' ||
-    state === null ||
-    (code === null && error === null)
-  ) {
-    return false;
-  }
+  if (landing?.pathname !== '/' || state === null) return null;
+  if (code === null && error === null) return null;
+  return { type: 'linguella:oauth-callback', state, code, error };
+}
 
-  opener.postMessage(
-    {
-      type: 'linguella:oauth-callback',
-      state,
-      code,
-      error,
-    } satisfies CallbackMessage,
-    window.location.origin,
-  );
-  return true;
+/**
+ * True on a page that may be the sign-in popup's landing 
+ */
+export function isLoginCallback(): boolean {
+  return callbackParams() !== null;
+}
+
+/**
+ * In the sign-in popup: hands the result to the waiting `login()` and closes
+ * once it confirms. Without a confirmation it was the host app's own callback,
+ * which stays open.
+ */
+export function completeLoginInPopup(): void {
+  const message = callbackParams();
+  if (!message) return;
+
+  const channel = new BroadcastChannel(CHANNEL_NAME);
+  channel.addEventListener('message', (event: MessageEvent<unknown>) => {
+    if (!isAckMessage(event.data, message.state)) return;
+    channel.close();
+    window.close();
+  });
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel is same-origin and has no target origin
+  channel.postMessage(message);
 }

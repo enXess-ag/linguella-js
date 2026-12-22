@@ -5,3 +5,4 @@ export * from './inline/runtime';
 export { changeCount, type EditorApi, type EditorState } from './inline/editor';
 export { placeholders } from './inline/variables';
 export { readStored, writeStored } from './storage';
+export { isLoginCallback } from './inline/oauth';
