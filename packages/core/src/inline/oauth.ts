@@ -203,24 +203,22 @@ function isAckMessage(value: unknown, state: string): boolean {
 }
 
 // Read at import, before the app's router rewrites the url.
-const landing =
-  typeof window === 'undefined' ? null : new URL(window.location.href);
-
-function callbackParams(): CallbackMessage | null {
-  const params = landing?.searchParams;
-  const state = params?.get('state') ?? null;
-  const code = params?.get('code') ?? null;
-  const error = params?.get('error') ?? null;
-  if (landing?.pathname !== '/' || state === null) return null;
+const loginCallback = ((): CallbackMessage | null => {
+  if (typeof window === 'undefined') return null;
+  const { pathname, searchParams } = new URL(window.location.href);
+  const state = searchParams.get('state');
+  const code = searchParams.get('code');
+  const error = searchParams.get('error');
+  if (pathname !== '/' || state === null) return null;
   if (code === null && error === null) return null;
   return { type: 'linguella:oauth-callback', state, code, error };
-}
+})();
 
 /**
  * True on a page that may be the sign-in popup's landing 
  */
 export function isLoginCallback(): boolean {
-  return callbackParams() !== null;
+  return loginCallback !== null;
 }
 
 /**
@@ -229,15 +227,15 @@ export function isLoginCallback(): boolean {
  * which stays open.
  */
 export function completeLoginInPopup(): void {
-  const message = callbackParams();
-  if (!message) return;
+  if (!loginCallback) return;
+  const { state } = loginCallback;
 
   const channel = new BroadcastChannel(CHANNEL_NAME);
   channel.addEventListener('message', (event: MessageEvent<unknown>) => {
-    if (!isAckMessage(event.data, message.state)) return;
+    if (!isAckMessage(event.data, state)) return;
     channel.close();
     window.close();
   });
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel is same-origin and has no target origin
-  channel.postMessage(message);
+  channel.postMessage(loginCallback);
 }
