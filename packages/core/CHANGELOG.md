@@ -1,5 +1,11 @@
 # @linguella/core
 
+## 0.4.2
+
+### Patch Changes
+
+- [#8](https://github.com/enXess-ag/linguella-js/pull/8) [`a115d08`](https://github.com/enXess-ag/linguella-js/commit/a115d08ace1aeea815c82ed939a394b4886ad86b) Thanks [@thekatze](https://github.com/thekatze)! - Hand the sign-in result from the popup to the page over a `BroadcastChannel` instead of `window.opener`, so sign-in works when the host site or the Linguella sign-in pages send `Cross-Origin-Opener-Policy`. Since a closed sign-in window can no longer be detected, the sign-in button stays enabled while waiting and restarts the sign-in.
+
 ## 0.4.1
 
 No changes in this release.

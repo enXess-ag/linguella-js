@@ -1,5 +1,13 @@
 # @linguella/next14
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies [[`a115d08`](https://github.com/enXess-ag/linguella-js/commit/a115d08ace1aeea815c82ed939a394b4886ad86b)]:
+  - @linguella/core@0.4.2
+  - @linguella/overlay@0.4.2
+
 ## 0.4.1
 
 ### Patch Changes
