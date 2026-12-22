@@ -228,14 +228,17 @@ export function Panel(): VNode {
                 </div>
               ) : (
                 <div className="row">
-                  <span className="muted">Not signed in</span>
+                  <span className="muted">
+                    {session.pending
+                      ? 'Waiting for sign-in…'
+                      : 'Not signed in'}
+                  </span>
                   <button
                     type="button"
                     className="button"
-                    disabled={session.pending}
                     onClick={runtime.session.login}
                   >
-                    {session.pending ? 'Waiting…' : 'Sign in'}
+                    {session.pending ? 'Restart' : 'Sign in'}
                   </button>
                 </div>
               )}

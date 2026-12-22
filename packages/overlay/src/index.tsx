@@ -2,6 +2,7 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useReducer, useState } from 'preact/hooks';
 import {
+  isLoginCallback,
   readStored,
   writeStored,
   type InlineRuntime,
@@ -34,10 +35,8 @@ export function mountOverlay(runtime: InlineRuntime): () => void {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, documentSheet];
   document.body.append(host);
 
-  // `window.opener` is typed `any`. In the sign-in popup, the panel would
-  // cover the consent page.
-  const opener: unknown = window.opener;
-  const panel = opener === null || opener === undefined;
+  // In the sign-in popup, the panel would show until the popup closes.
+  const panel = !isLoginCallback();
   render(<Overlay runtime={runtime} root={root} panel={panel} />, root);
 
   return () => {

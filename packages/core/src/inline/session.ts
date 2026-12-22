@@ -42,8 +42,7 @@ function isSession(value: unknown): value is Session {
 }
 
 export function createSession(connection: Connection): SessionApi {
-  // In the sign-in popup: hand the result to the opener and go away.
-  if (completeLoginInPopup()) window.close();
+  completeLoginInPopup();
 
   const storageKey = `linguella:session:${connection.clientId}`;
   const store = createStore<SessionState>({
@@ -52,6 +51,7 @@ export function createSession(connection: Connection): SessionApi {
     error: null,
   });
   let refreshing: Promise<Session> | null = null;
+  let signingIn: AbortController | null = null;
 
   const setSession = (session: Session | null) => {
     store.set((current) => ({ ...current, session }));
@@ -61,15 +61,21 @@ export function createSession(connection: Connection): SessionApi {
   return {
     store,
     login() {
+      signingIn?.abort();
+      const attempt = new AbortController();
+      signingIn = attempt;
       store.set((current) => ({ ...current, pending: true, error: null }));
-      void login(connection)
+      void login(connection, attempt.signal)
         .then(setSession)
-        .catch((error: unknown) =>
-          store.set((current) => ({ ...current, error: toError(error) })),
-        )
-        .finally(() =>
-          store.set((current) => ({ ...current, pending: false })),
-        );
+        .catch((error: unknown) => {
+          if (attempt.signal.aborted) return;
+          store.set((current) => ({ ...current, error: toError(error) }));
+        })
+        .finally(() => {
+          if (signingIn !== attempt) return;
+          signingIn = null;
+          store.set((current) => ({ ...current, pending: false }));
+        });
     },
     logout: () => setSession(null),
     async getAccessToken() {
